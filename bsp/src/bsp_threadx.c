@@ -7,12 +7,9 @@
 #define KEY_STACK_SIZE           512
 
 /* --- 1. 外部变量或宏定义（根据你实际的工程修改） --- */
-//#define BROADCAST_STACK_SIZE    1024        // 广播线程栈大小：1024 字节
-#define BROADCAST_PRIORITY      15          // 线程优先级（根据系统架构自行调整）
-
 
 /* --- 3. 量产关键点：动态适配底层 CAN FD 结构体的 FIFO 内存池 --- */
-#define CAN_RX_QUEUE_MAX_PACKETS    1    // 队列深度设为 16 帧，足以应对短时爆发的密集总线流
+#define CAN_RX_QUEUE_MAX_PACKETS    16    // 队列深度设为 16 帧，足以应对短时爆发的密集总线流
 #define PACKET_WORDS_SIZE           ((sizeof(can_rxbuf_type) + sizeof(ULONG) - 1) / sizeof(ULONG))
 
 
@@ -27,41 +24,22 @@ TX_THREAD               thread_0;
 TX_THREAD               thread_1;
 TX_THREAD               thread_2;
 TX_THREAD               thread_3;
-//TX_THREAD               thread_4;
-//TX_THREAD               thread_5;
-//TX_QUEUE                queue_0;
-//TX_SEMAPHORE            semaphore_0;
-//TX_SEMAPHORE            can_rx_semaphore;
 
 /* 声明 ThreadX 消息队列控制块 */
 TX_QUEUE can_rx_queue;
 
-
-
-
-TX_EVENT_FLAGS_GROUP    event_flags_0;
+//TX_EVENT_FLAGS_GROUP    event_flags_0;
 
 /* Define the counters used in the demo application...  */
-
-//ULONG                   thread_0_counter;
-//ULONG                   thread_1_counter;
-//ULONG                   thread_1_messages_sent;
-//ULONG                   thread_2_counter;
-//ULONG                   thread_2_messages_received;
-//ULONG                   thread_3_counter;
-//ULONG                   thread_4_counter;
-//ULONG                   thread_5_counter;
-
-
 /* Define the thread stacks.  */
 
+/* --- 2. 定义 ThreadX 线程组件（全局静态分配） --- */
 
-uint8_t                   thread_0_stack[MAIN_STACK_SIZE];
-uint8_t                   thread_1_stack[PARSE_STACK_SIZE];
-uint8_t                   thread_2_stack[BROADCAST_STACK_SIZE];
-uint8_t 				  thread_3_stack[KEY_STACK_SIZE];
-//UCHAR                   thread_4_stack[DEMO_STACK_SIZE];
-//UCHAR                   thread_5_stack[DEMO_STACK_SIZE];
+static uint8_t                   thread_0_stack[MAIN_STACK_SIZE];
+static uint8_t                   thread_1_stack[PARSE_STACK_SIZE];
+static uint8_t                   thread_2_stack[BROADCAST_STACK_SIZE];
+static uint8_t 				     thread_3_stack[KEY_STACK_SIZE];
+
 
 
 /* Define the queue area.  */
@@ -69,7 +47,7 @@ uint8_t 				  thread_3_stack[KEY_STACK_SIZE];
 //UCHAR         queue_0_area[DEMO_QUEUE_SIZE*sizeof(ULONG)];
 
 /* 声明解析线程的控制块与堆栈 */
-TX_THREAD can_parse_thread;
+
 
 uint8_t parse_thread_stack[PARSE_STACK_SIZE];
 
@@ -126,8 +104,8 @@ void tx_application_define(void *first_unused_memory)
 					 0,					  /* 传递给任务的参数 */
                      thread_0_stack,      /* 堆栈基地址 */
                      MAIN_STACK_SIZE,     /* 堆栈空间大小 */  
-                     2,                   /* 任务优先级*/
-                     2,                   /* 任务抢占阀值 */
+                     3,                   /* 任务优先级*/
+                     3,                   /* 任务抢占阀值 */
                      TX_NO_TIME_SLICE,    /* 不开启时间片 */
                      TX_AUTO_START);      /* 创建后立即启动 */
 
@@ -151,12 +129,12 @@ void tx_application_define(void *first_unused_memory)
 		             "thread 2",            			/* 任务名 */
 		             can_broadcast_thread_entry,        /* 启动任务函数地址 */
 		             2,                     			/* 传递给任务的参数 */
-                     thread_2_stack,        /* 堆栈基地址 */
-                     BROADCAST_STACK_SIZE,       /* 堆栈空间大小 */  
-                     3,                    /* 任务优先级*/
-                     3,                    /* 任务抢占阀值 */
-                     TX_NO_TIME_SLICE,                     /* 不开启时间片 */
-                     TX_AUTO_START);         /* 创建后立即启动 */
+                     thread_2_stack,        			/* 堆栈基地址 */
+                     BROADCAST_STACK_SIZE,       		/* 堆栈空间大小 */  
+                     2,                    				/* 任务优先级*/
+                     2,                    				/* 任务抢占阀值 */
+                     TX_NO_TIME_SLICE,                  /* 不开启时间片 */
+                     TX_AUTO_START);         			/* 创建后立即启动 */
 
 
 

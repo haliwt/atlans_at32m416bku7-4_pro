@@ -53,12 +53,12 @@ typedef enum {
  * @param  *p_status: 输出当前门状态标志位
  * @retval 0: 成功, -1: ADC采样超时/异常
  */
-int8_t door_light_detect_handler(uint8_t *p_status)
+int8_t door_light_detect_handler(uint16_t *light_mv,uint8_t *p_status)
 {
-    uint16_t light_mv = 0;
+    //uint16_t light_mv = 0;
 
     /* 1. 独立执行：仅负责获取 ADC 光线电压值（带超时保护） */
-    if (get_adc2_in1_light_voltage_mv(&light_mv) != 0)
+    if (get_adc2_in1_light_voltage_mv(light_mv) != 0)
     {
         *p_status = DOOR_STATUS_ERROR;
         return -1; // ADC 采样异常或超时
@@ -66,7 +66,7 @@ int8_t door_light_detect_handler(uint8_t *p_status)
 
     /* 2. 独立执行：根据电压与阈值的比较，更新门状态标志位 */
     /* 假设：门打开时，光线照入传感器，电压升高（或降低，取决于光敏电阻接法） */
-    if (light_mv > LIGHT_THRESHOLD_MV)
+    if (*light_mv > LIGHT_THRESHOLD_MV)
     {
         *p_status = DOOR_STATUS_OPEN;
     }

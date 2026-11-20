@@ -24,7 +24,7 @@ void can_rx_isr(void)
              * 4. 关键修改：将整包结构体直接发送到 ThreadX 消息队列中！
              * 注意：在中断服务函数（ISR）中，绝对不能阻塞等待，因此超时参数必须传 TX_NO_WAIT (0)。
              */
-            //_status = tx_queue_send(&can_rx_queue, &rx_message, TX_NO_WAIT);
+            tx_status = tx_queue_send(&can_rx_queue, &rx_message, TX_NO_WAIT);
             rx_can_data_flag ++;
             if (tx_status != TX_SUCCESS)
             {

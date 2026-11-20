@@ -169,7 +169,7 @@ static void handler_fan_adc_detected(void)
 
 static void handler_door_detected(void)
 {
-	door_light_detect_handler(&gpro_t.door_closed_flag);
+	door_light_detect_handler(&gpro_t.light_voltage_mv,&gpro_t.door_closed_flag);
 
 }
 /**
