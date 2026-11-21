@@ -9,7 +9,7 @@
 /* --- 1. 外部变量或宏定义（根据你实际的工程修改） --- */
 
 /* --- 3. 量产关键点：动态适配底层 CAN FD 结构体的 FIFO 内存池 --- */
-#define CAN_RX_QUEUE_MAX_PACKETS    16    // 队列深度设为 16 帧，足以应对短时爆发的密集总线流
+#define CAN_RX_QUEUE_MAX_PACKETS    4    // 队列深度设为 16 帧，足以应对短时爆发的密集总线流
 #define PACKET_WORDS_SIZE           ((sizeof(can_rxbuf_type) + sizeof(ULONG) - 1) / sizeof(ULONG))
 
 
@@ -61,14 +61,13 @@ void  can_parse_thread_entry(ULONG thread_input);
 
 void  can_broadcast_thread_entry(ULONG thread_input);
 void  key_thread_entry(ULONG thread_input);
-//void    thread_2_entry(ULONG thread_input);
-//void    thread_3_and_4_entry(ULONG thread_input);
+
 
 /* 静态分配 ULONG 数组作为队列底层的物理连续内存块 */
 static ULONG        can_queue_memory_pool[CAN_RX_QUEUE_MAX_PACKETS * PACKET_WORDS_SIZE];
 
 
-//void    can_parse_thread_entry(ULONG thread_input);
+
 
 /*
 *********************************************************************************************************
@@ -104,8 +103,8 @@ void tx_application_define(void *first_unused_memory)
 					 0,					  /* 传递给任务的参数 */
                      thread_0_stack,      /* 堆栈基地址 */
                      MAIN_STACK_SIZE,     /* 堆栈空间大小 */  
-                     3,                   /* 任务优先级*/
-                     3,                   /* 任务抢占阀值 */
+                     2,                   /* 任务优先级*/
+                     2,                   /* 任务抢占阀值 */
                      TX_NO_TIME_SLICE,    /* 不开启时间片 */
                      TX_AUTO_START);      /* 创建后立即启动 */
 
@@ -131,8 +130,8 @@ void tx_application_define(void *first_unused_memory)
 		             2,                     			/* 传递给任务的参数 */
                      thread_2_stack,        			/* 堆栈基地址 */
                      BROADCAST_STACK_SIZE,       		/* 堆栈空间大小 */  
-                     2,                    				/* 任务优先级*/
-                     2,                    				/* 任务抢占阀值 */
+                     3,                    				/* 任务优先级*/
+                     3,                    				/* 任务抢占阀值 */
                      TX_NO_TIME_SLICE,                  /* 不开启时间片 */
                      TX_AUTO_START);         			/* 创建后立即启动 */
 
@@ -151,66 +150,6 @@ void tx_application_define(void *first_unused_memory)
 
 }
 	 
-#if 0
-
-
-	 /* 创建状态广播发送线程 */
-    tx_thread_create(&broadcast_thread,             // 线程控制块指针
-                     "Status Broadcast Thread",     // 线程名称（Debug调试用）
-                     broadcast_thread_entry,        // 线程入口函数地址
-                     0,                             // 传递给入口函数的参数(thread_input)
-                     broadcast_stack,               // 线程栈起始地址
-                     BROADCAST_STACK_SIZE,          // 线程栈大小（字节）
-                     2,            // 线程优先级
-                     2,            // 禁用抢占阈值（与优先级一致表示允许抢占）
-                     TX_NO_TIME_SLICE,              // 时间片（此处用不到，填无）
-                     TX_AUTO_START);                // 创建后自动启动运行
-
-    /* Create threads 3 and 4.  These threads compete for a ThreadX counting semaphore.
-       An interesting thing here is that both threads share the same instruction area.  */
-    tx_thread_create(&thread_3,              /* 任务控制块地址 */ 
-    				 "thread 3",             /* 任务名 */
-    				 thread_3_and_4_entry,    /* 启动任务函数地址 */
-    				 3,                       /* 传递给任务的参数 */
-                     thread_3_stack,          /* 堆栈基地址 */
-                     DEMO_STACK_SIZE,         /* 堆栈空间大小 */  
-                     8,                       /* 任务优先级*/
-                     8,                        /* 任务抢占阀值 */
-                     TX_NO_TIME_SLICE,         /* 不开启时间片 */
-                     TX_AUTO_START);           /* 创建后立即启动 */
-
-    tx_thread_create(&thread_4,               /* 任务控制块地址 */ 
-		             "thread 4",               /* 任务名 */
-		             thread_3_and_4_entry,     /* 启动任务函数地址 */
-		             4,                         /* 传递给任务的参数 */
-                     thread_4_stack,            /* 堆栈基地址 */
-                     DEMO_STACK_SIZE,           /* 堆栈空间大小 */  
-                     8,                         /* 任务优先级*/
-                     8,                         /* 任务抢占阀值 */
-                     TX_NO_TIME_SLICE,           /* 不开启时间片 */
-                     TX_AUTO_START);             /* 创建后立即启动 */
-
-    /* Create thread 5.  This thread simply pends on an event flag which will be set
-       by thread_0.  */
-    tx_thread_create(&thread_5, "thread 5", thread_5_entry, 5,
-            thread_5_stack, DEMO_STACK_SIZE,
-            4, 4, TX_NO_TIME_SLICE, TX_AUTO_START);
-
-    /* Create the message queue shared by threads 1 and 2.  */
-    tx_queue_create(&queue_0, "queue 0", TX_1_ULONG, queue_0_area, DEMO_QUEUE_SIZE*sizeof(ULONG));
-
-    /* Create the semaphore used by threads 3 and 4.  */
-    tx_semaphore_create(&semaphore_0, "semaphore 0", 1);
-
-    /* Create the event flags group used by threads 1 and 5.  */
-    tx_event_flags_create(&event_flags_0, "event flags 0");
-
-
-}
-
-#endif 
-
-
 /**
  * @brief  :  static void vTaskStart(void *pvParameters
  * @note    
@@ -228,14 +167,13 @@ void thread_main_entry(ULONG thread_input)
      /* This thread simply sits in while-forever-sleep loop.  */
     while(1)
     {
-        wdt_counter_reload();
+        
 
 		if(gpro_t.power_on_flag == true){
-        /* 维持 1 秒（1000ms）执行周期，假设 1 Tick = 1ms */
-        /* 只有在开机状态、且有功能正在运行，并且倒计时大于 0 时才处理 */
-        power_main_power_handler();
-		LED_POWER_TOGGLE();
-		led_1_blink_1s();
+           /* 维持 1 秒（1000ms）执行周期，假设 1 Tick = 1ms */
+          /* 只有在开机状态、且有功能正在运行，并且倒计时大于 0 时才处理 */
+           power_main_power_handler();
+	
 
 		}
 		else{
@@ -252,7 +190,7 @@ void thread_main_entry(ULONG thread_input)
 
 		}
 	
-		tx_thread_sleep(20);//10ms * 20 = 200ms .
+		tx_thread_sleep(5);//10ms * 20 = 200ms .
     }
 }
 /**
@@ -307,6 +245,7 @@ void can_broadcast_thread_entry(ULONG thread_input)
         /* 使用 ThreadX 的精准延时，控制 500ms 周期 
          * 假设你的系统 Tick 是 1ms (100 ticks = 1秒，那么 500ms = 50 ticks)
          */
+        wdt_counter_reload();
         tx_thread_sleep(50); 
     }
 }
@@ -333,18 +272,18 @@ void  key_thread_entry(ULONG thread_input)
        
 
         if (KEY_POWER_VALUE() == RESET ) {
-             if(cur_power_pressed < 10 )//tx_thread_sleep(10); /* 消抖延时（按实际 tick 频率调整） */
+             if(cur_power_pressed < 5 )//tx_thread_sleep(10); /* 消抖延时（按实际 tick 频率调整） */
              {
                 cur_power_pressed ++;
              }
         }
 		else if (KEY_MODE_VALUE() == RESET && gpro_t.power_on_flag == true) {
-             if(cur_mode_pressed < 10){
+             if(cur_mode_pressed < 5){
 			    cur_mode_pressed ++;
 			  }
         }
 
-        if(cur_power_pressed == 10){
+        if(cur_power_pressed == 5){
 			 cur_power_pressed ++;
            buzzer_sound_on();
            //gpro_t.power_on_flag = (gpro_t.power_on_flag == 0) ? 1 : 0;
@@ -364,7 +303,7 @@ void  key_thread_entry(ULONG thread_input)
 		
 
         /* 模式键：仅在开机状态下，按下瞬间触发一次 */
-        if (cur_mode_pressed == 10){
+        if (cur_mode_pressed == 5){
 			  cur_mode_pressed++ ;
                 buzzer_sound_on();
                 gpro_t.mode_counter_flag++;

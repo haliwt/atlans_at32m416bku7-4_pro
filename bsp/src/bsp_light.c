@@ -1,6 +1,6 @@
 #include "bsp.h"
 
-#define LIGHT_THRESHOLD_MV    1500  // 示例阈值：1500mV (低于此值认为有光即门开，具体根据硬件电路调整)
+#define LIGHT_THRESHOLD_MV    200//1500  // 示例阈值：1500mV (低于此值认为有光即门开，具体根据硬件电路调整)
 
 
 /**
@@ -53,7 +53,7 @@ typedef enum {
  * @param  *p_status: 输出当前门状态标志位
  * @retval 0: 成功, -1: ADC采样超时/异常
  */
-int8_t door_light_detect_handler(uint16_t *light_mv,uint8_t *p_status)
+int8_t door_light_detect_handler(uint16_t *light_mv,bool *p_status)
 {
     //uint16_t light_mv = 0;
 

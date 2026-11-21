@@ -30,3 +30,15 @@ void buzzer_sound_off(void)
 
 }
 
+
+void fan_fault_sound(void)
+{
+
+   buzzer_sound_on();
+   tx_thread_sleep(10);
+   buzzer_sound_on();
+   tx_thread_sleep(10);
+   buzzer_sound_on();
+   
+}
+

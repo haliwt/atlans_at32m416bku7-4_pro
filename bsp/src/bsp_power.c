@@ -17,6 +17,7 @@ static void handler_read_aht30(void);
 static void handler_fan_adc_detected(void);
 static void handler_door_detected(void);
 static void handler_mainboard_fun(void);
+static void handler_works_led_blink(void);
 
 
 // 2. 任务注册表：将标志位地址与函数关联
@@ -27,8 +28,9 @@ static Task_Config_t g_tasks[] = {
     {0,            461,        handler_read_aht30},
     {0,            133,        handler_ntc_adc_value},         // 10ms*100=1000ms =1s
     {0,            504,        handler_fan_adc_detected},       //500 *10ms =5000ms = 5s 
-    {0,            410,        handler_door_detected},
-    {0,            20,         handler_mainboard_fun}             //10ms *20 = 200ms
+    {0,            10,         handler_door_detected},
+    {0,            30,         handler_mainboard_fun},             //10ms *20 = 200ms
+    {0,            200,        handler_works_led_blink},
  };
 
 
@@ -158,7 +160,13 @@ static void handler_read_aht30(void)
 
 static void handler_fan_adc_detected(void)
 {
-    fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
+
+    if(gpro_t.fan_fault_flag== true){
+
+        
+        return ;
+	}
+	fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
 }
 /**
   * @brief  fan run is ok
@@ -183,6 +191,18 @@ static void handler_mainboard_fun(void)
    care_hardware_output_update();
    
 }
+/**
+  * @brief 
+  * @note  
+  * @param
+  * @intverl
+**/
+static void handler_works_led_blink(void)
+{
+	LED_POWER_TOGGLE();
+	//led_1_blink_1s();
+
+}
 /************************************************************************
  *
  * Function Name: LED_Power_Breathing(void)
@@ -196,15 +216,23 @@ static void handler_mainboard_fun(void)
  * @brief  内部执行模块输出控制（根据当前状态驱动硬件：风扇、等离子、UV-C、PTC）
  */
 
-uint8_t fan_speed_2;
+uint8_t fan_speed_2,counter_1,counter_2;
 static void care_hardware_output_update(void)
 {
-    /* 安全检查：如果发生 PTC 高温报警（>=98度）或风扇故障，强制关闭高危模块 */
-    if (gpro_t.ptc_alarm_flag || gpro_t.fan_fault_flag)
+    counter_1++;
+  /* 安全检查：如果发生 PTC 高温报警（>=98度）或风扇故障，强制关闭高危模块 */
+    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true)
     {
-        
+        counter_2++;
         return;
     }
+
+	if (gpro_t.is_dry_active){ 
+		fan_speed_2++;
+       DRY_ON();
+	   if(gpro_t.dry_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
+
+	}
 
     /* 1. 消毒功能安全互锁：若门打开（door_closed_flag == false），UV-C 必须立即强制断电并暂停计时 */
     if (gpro_t.active_process_func == FUNC_DISINFECT && !gpro_t.door_closed_flag)
@@ -254,17 +282,7 @@ static void care_hardware_output_update(void)
 
 		    case GEAR_0:
 
-               if(gpro_t.is_dry_active == false){
-                   DRY_OFF();
-               }
-			   else{
-			       PLASMA_OFF();  
-				   NEGATIVE_OFF();
-			       uvc_led_off();
-              }
-			   fan_set_gear(0);
-
-			break;
+            break;
 
 
 			case GEAR_1:
@@ -285,34 +303,8 @@ static void care_hardware_output_update(void)
         PLASMA_OFF();  
         NEGATIVE_OFF();
 		uvc_led_off();
-
-        /* 3. 维持型功能：干燥常驻运行处理 */
-        if (gpro_t.is_dry_active)
-        {
-            DRY_ON();
-			switch (gpro_t.dry_gear)
-            {
-                case GEAR_0:
-					fan_set_gear(0);
-
-				case GEAR_1: /* 静音间歇/低风量 */
-                    fan_set_gear(1);//tmr_channel_value_set(TMR4, FAN_PWM_CHANNEL, 15000); 
-                    break;
-                case GEAR_2: /* 标准档 */
-					fan_speed_2++;
-                    fan_set_gear(2);//tmr_channel_value_set(TMR4, FAN_PWM_CHANNEL, 30000); 
-                    break;
-                case GEAR_3: /* 强力连续 */
-                    fan_set_gear(3);//tmr_channel_value_set(TMR4, FAN_PWM_CHANNEL, 59999); 
-                    break;
-            }
-        }
-        else
-        {
-             DRY_OFF();
-			 fan_set_gear(0);//tmr_channel_value_set(TMR4, FAN_PWM_CHANNEL, 0);
-        }
-    }
+	}
+       
 }
 
 

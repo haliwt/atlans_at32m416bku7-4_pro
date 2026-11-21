@@ -1,6 +1,6 @@
 #include "bsp.h"
 
-#define FAN_MISSING_THRESHOLD_MV    1000  // 阈值：1000mV (1V)，低于此值认为风扇未连接
+#define FAN_MISSING_THRESHOLD_MV    308  // 阈值：1000mV (1V)，低于此值认为风扇未连接
 
 
 
@@ -111,6 +111,8 @@ typedef enum {
  */
 int8_t fan_presence_monitor_handler(uint16_t *current_fan_mv, bool *p_fan_status)
 {
+
+    static uint8_t counter_times;
     /* 步骤 1：独立调用底层采样获取风扇引脚电压 */
     if (get_fan_adc2_in0_voltage_mv(current_fan_mv) != 0)
     {
@@ -121,14 +123,23 @@ int8_t fan_presence_monitor_handler(uint16_t *current_fan_mv, bool *p_fan_status
     /* 步骤 2：独立执行小于 1V 的缺失判定逻辑 */
     if (*current_fan_mv < FAN_MISSING_THRESHOLD_MV)
     {
-        *p_fan_status = FAN_STATUS_MISSING;
+
+        counter_times ++ ;
+		if(counter_times > 5){
+
+           *p_fan_status = FAN_STATUS_MISSING;
+		    DRY_OFF();
+		    fan_fault_sound();
+
+		}
         
         /* 触发报警或安全保护动作（例如：切断驱动、点亮故障灯、上报主控屏幕） */
         // trigger_fan_alarm_action();
     }
     else
     {
-        *p_fan_status = FAN_STATUS_NORMAL;
+        counter_times=0;
+		*p_fan_status = FAN_STATUS_NORMAL;
     }
 
     return 0;

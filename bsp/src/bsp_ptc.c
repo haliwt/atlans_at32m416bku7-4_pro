@@ -64,7 +64,7 @@ int8_t ptc_temperature_monitor_handler(uint16_t *current_temp_mv, bool *p_alarm_
     }
 
     /* 步骤 2：独立执行高温报警判定逻辑 */
-    if (*current_temp_mv >= PTC_OVER_TEMP_THRESHOLD_MV)
+    if (*current_temp_mv < PTC_OVER_TEMP_THRESHOLD_MV)
     {
         *p_alarm_state = ALARM_STATE_OVER_TEMP;
         

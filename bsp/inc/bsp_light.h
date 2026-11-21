@@ -6,7 +6,7 @@
 
 
 
-int8_t door_light_detect_handler(uint16_t *light_mv,uint8_t *p_status);
+int8_t door_light_detect_handler(uint16_t *light_mv, bool *p_status);
 
 
 
