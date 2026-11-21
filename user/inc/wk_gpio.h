@@ -44,7 +44,7 @@ extern "C" {
 
 
 #define PTC_GPIO_PORT    GPIOB
-#define PTC_GPIO_PIN     GPIO_PINS_5 
+#define PTC_GPIO_PIN     GPIO_PINS_7 
 
 
 #define LED_POWER_PORT    GPIOA
