@@ -144,6 +144,8 @@ static void handler_read_aht30(void)
   if(check_aht30_flag == 0){
 
      gpro_t.send_aht30_data_flag = true;
+	 g_care_status.temperature =(uint8_t)gpro_t.aht30_temperature_value;
+	 g_care_status.humidity = (uint8_t)gpro_t.aht30_humidity_value;
   }
   else{
 
@@ -334,5 +336,58 @@ static void care_machine_init(void)
 
 
 }
+/**
+ * @brief  
+ * @param
+ * @input 
+ * @retval 
+**/
+void main_board_run(void)
+{
 
+	/* 1. 最高安全优先级：发生真实硬件故障(E1/E2/超温) 或 门开暂停(0xFF) */
+		   if (g_care_status.fault_code != FAULT_NONE || g_care_status.is_door_open)
+		   {
+			   /* 立即切断所有危险负载（紫外线灯、臭氧、PTC加热器等），确保人身安全 */
+			   //Hardware_Stop_All_Actuators();
+			   uvc_led_off();
+		   }
+		   else
+		   {
+			   /* 2. 正常无故障且关门状态：并行执行“过程型功能”与“干燥功能” */
+			   
+			   /* A. 执行过程型功能 (除异味 / 除螨 / 消毒 三选一) */
+			   switch (g_care_status.process_func)
+			   {
+				   case PROCESS_FUNC_DEODORIZE: // 0x01: 除异味
+					   Hardware_Run_Deodorize(g_care_status.process_gear);
+					   break;
+	
+				   case PROCESS_FUNC_MITE:		// 0x02: 除螨
+					   Hardware_Run_Mite(g_care_status.process_gear);
+					   break;
+	
+				   case PROCESS_FUNC_STERILIZE: // 0x03: 消毒
+					   Hardware_Run_Sterilize(g_care_status.process_gear);
+					   break;
+	
+				   case PROCESS_FUNC_OFF:
+				   default:
+					   Hardware_Stop_Process_Actuators(); // 关闭除味/除螨/消毒相关外设
+					   break;
+			   }
+	
+			   /* B. 并行执行干燥功能 (独立于过程型功能) */
+			   if (g_care_status.dry_func_en)
+			   {
+				   Hardware_Run_Dry(g_care_status.dry_gear, g_care_status.temperature);
+			   }
+			   else
+			   {
+				   Hardware_Stop_Dry_Actuators(); // 关闭PTC加热与烘干风道
+			   }
+		   }
+
+
+}
 

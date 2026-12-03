@@ -34,6 +34,7 @@ static uint8_t calculate_checksum(uint8_t *p_buf, uint8_t len)
   * @param  len: 数据域长度
   * @retval 无
   */
+#if 0
 void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
 {
      uint16_t rx_addr;
@@ -192,6 +193,136 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
             break;
     }
 }
+#else 
+void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
+{
+    uint16_t rx_addr;
+    uint8_t  cal_cs, func_code, gear_param;
+    bool     is_state_changed = false; // 记录状态是否发生变化，用于决定是否提前广播
+
+    /* 1. 基础长度与帧头帧尾校验 */
+    if (len < 8 || p_data[0] != FRAME_HEADER || p_data[7] != FRAME_TAIL)
+    {
+        return; 
+    }
+
+    /* 2. 接收地址校验 (分配给衣护理的地址段为 0x80~0x8F，本机为 0x0080) */
+    rx_addr = ((uint16_t)p_data[1] << 8) | p_data[2];
+    if (rx_addr != 0x0080)
+    {
+        return; 
+    }
+
+    /* 3. 功能码长度校验 (控制命令固定为 0x02) */
+    if (p_data[3] != 0x02)
+    {
+        return;
+    }
+
+    /* 4. 和校验验证 (计算 Byte 0 到 Byte 5 的和) */
+    cal_cs = calculate_checksum(p_data, 6);
+    if (cal_cs != p_data[6])
+    {
+        return; // 校验错误，丢弃
+    }
+
+    /* 5. 【协议第3页硬性规则】当处于真实硬件故障时，丢弃所有控制命令 */
+    /* 注：门开暂停(0xFF)不属于硬件故障，协议允许在门开暂停时正常接收控制指令 */
+    if (g_care_status.fault_code != FAULT_NONE)
+    {
+        return;
+    }
+
+    func_code  = p_data[4]; // 0x01:除异味, 0x02:除螨, 0x03:消毒, 0x04:干燥
+    gear_param = p_data[5]; // 0x00:关, 0x01:1挡, 0x02:2挡, 0x03:3挡
+
+    /* 参数合法性预检查 */
+    if (gear_param > CARE_GEAR_3)
+    {
+        return;
+    }
+
+    /* 6. 协议指令业务逻辑解析 */
+    switch (func_code)
+    {
+        /* --- 过程型功能：互斥运行 (同一时间只能开一种过程型功能) --- */
+        case PROCESS_FUNC_DEODORIZE: // 0x01: 除异味
+        case PROCESS_FUNC_MITE:      // 0x02: 除螨
+        case PROCESS_FUNC_STERILIZE: // 0x03: 消毒
+        {
+            if (gear_param == CARE_GEAR_0) // 关闭指令
+            {
+                /* 只有当前正在运行的正是该功能时，才执行关闭 */
+                if (g_care_status.process_func == func_code)
+                {
+                    g_care_status.process_func     = PROCESS_FUNC_OFF;
+                    g_care_status.process_gear     = CARE_GEAR_0;
+                    g_care_status.remain_seconds   = 0;
+                    g_care_status.auto_finish_flag = false; // 手动关闭不触发自动完成提示
+                    is_state_changed = true;
+                }
+            }
+            else // 开启或切换挡位 (1~3挡)
+            {
+                uint16_t new_seconds = 0;
+                if (gear_param == CARE_GEAR_1)      new_seconds = 30 * 60;//1800
+                else if (gear_param == CARE_GEAR_2) new_seconds = 45 * 60;
+                else if (gear_param == CARE_GEAR_3) new_seconds = 60 * 60;
+
+                /* 判断功能或挡位是否真的发生了变化 */
+                if (g_care_status.process_func != func_code || g_care_status.process_gear != gear_param)
+                {
+                    g_care_status.process_func     = func_code;
+                    g_care_status.process_gear     = gear_param;
+                    g_care_status.remain_seconds   = new_seconds;
+                    g_care_status.auto_finish_flag = false;
+                    is_state_changed = true;
+                }
+            }
+            break;
+        }
+
+        /* --- 干燥功能：独立控制，与过程型功能并行，互不覆盖 --- */
+        case 0x04: // FUNC_DRY: 干燥
+        {
+            if (gear_param == CARE_GEAR_0) // 关闭干燥
+            {
+                if (g_care_status.dry_func_en)
+                {
+                    g_care_status.dry_func_en = false;
+                    g_care_status.dry_gear    = CARE_GEAR_0;
+                    is_state_changed = true;
+                }
+            }
+            else // 开启或切换干燥挡位 (1~3挡)
+            {
+                if (!g_care_status.dry_func_en || g_care_status.dry_gear != gear_param)
+                {
+                    g_care_status.dry_func_en = true;
+                    g_care_status.dry_gear    = gear_param;
+                    is_state_changed = true;
+                }
+            }
+            break;
+        }
+
+        default:
+            break;
+    }
+
+    /* 7. 【协议第3页硬性规则】如果状态发生变化，不等 500ms 超时，提前进行状态广播 */
+    if (is_state_changed)
+    {
+        // tx_semaphore_put(&g_broadcast_sem); // 唤醒广播线程立即发一帧最新状态
+        tx_event_flags_set(&g_can_tx_event, 0x01, TX_OR); // 通知广播线程立刻上报状态
+    }
+}
+
+
+
+
+
+#endif 
 
 /**
   * @brief  ThreadX 独立的 CAN FD 协议接收与业务解析任务 (线程)

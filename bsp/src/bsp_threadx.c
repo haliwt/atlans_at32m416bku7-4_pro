@@ -6,11 +6,20 @@
 #define BROADCAST_STACK_SIZE    512
 #define KEY_STACK_SIZE           512
 
+/* 定义事件标志位掩码（方便后续扩展其他事件，如 0x02, 0x04） */
+#define CAN_TX_EVENT_STATE_CHANGED  0x01
+
+
 /* --- 1. 外部变量或宏定义（根据你实际的工程修改） --- */
 
 /* --- 3. 量产关键点：动态适配底层 CAN FD 结构体的 FIFO 内存池 --- */
 #define CAN_RX_QUEUE_MAX_PACKETS    4    // 队列深度设为 16 帧，足以应对短时爆发的密集总线流
 #define PACKET_WORDS_SIZE           ((sizeof(can_rxbuf_type) + sizeof(ULONG) - 1) / sizeof(ULONG))
+
+/* 定义全局事件标志组控制块 */
+TX_EVENT_FLAGS_GROUP g_can_tx_event;
+
+
 
 
 
@@ -86,7 +95,14 @@ void tx_application_define(void *first_unused_memory)
    // tx_semaphore_create(&can_rx_semaphore, "CAN_RX_Semaphore", 0);
 	//tx_queue_create(&can_rx_queue, "can_rx_queue", TX_1_ULONG, queue_0_area, DEMO_QUEUE_SIZE*sizeof(ULONG));
      /* 1. 【修复】安全创建 CAN FD 专用消息队列，传入正确的结构体字长与独立存储池 */
-        /* 1. 安全创建唯一的 CAN FD 原生消息队列 */
+
+	// UINT status;
+
+    /* 创建事件标志组 */
+    tx_event_flags_create(&g_can_tx_event, "CAN TX Event Group");
+  
+	 
+     /* 1. 安全创建唯一的 CAN FD 原生消息队列 */
     /* 严格按照结构体计算出来的 ULONG 尺寸搬运，彻底规避内存越界覆写死机隐患 */
     tx_queue_create(&can_rx_queue,                       //队列控制块指针
                     "CAN FD RX FIFO Queue",              //队列名称
@@ -119,7 +135,7 @@ void tx_application_define(void *first_unused_memory)
                      PARSE_STACK_SIZE,       		/* 堆栈空间大小 */  
                      1,                    			/* 任务优先级*/
                      1,                    			/* 任务抢占阀值 */
-                     TX_NO_TIME_SLICE,                     		/* 不开启时间片 */
+                     TX_NO_TIME_SLICE,              /* 不开启时间片 */
                      TX_AUTO_START);        		/* 创建后立即启动 */
 
 
@@ -160,7 +176,8 @@ void thread_main_entry(ULONG thread_input)
 {
      /* ARMCC V5 铁律：局部变量必须在最顶部 */
 	static uint8_t dc_first_flag=0 ;
-
+    ULONG actual_flags;
+	UINT status;
     (void)thread_input; // 消除未引用警告
 	
  
@@ -168,6 +185,20 @@ void thread_main_entry(ULONG thread_input)
     while(1)
     {
         
+        /* 2. 挂起线程让出 CPU：要么等 500ms(50 Ticks) 自动唤醒，要么被接收线程提前唤醒 */
+        status =tx_event_flags_get(&g_can_tx_event, 
+		                           	0x01, 
+		                           	TX_OR_CLEAR, 
+		                           	&actual_flags, 
+		                           	TX_WAIT_FOREVER);//TX_WAIT_FOREVER // 这里必须有 50，绝不能去掉！
+      
+	     if(status == TX_SUCCESS){
+
+             main_board_run();
+
+		 }
+
+
 
 		if(gpro_t.power_on_flag == true){
            /* 维持 1 秒（1000ms）执行周期，假设 1 Tick = 1ms */
@@ -189,10 +220,14 @@ void thread_main_entry(ULONG thread_input)
 
 
 		}
-	
-		tx_thread_sleep(5);//10ms * 20 = 200ms .
-    }
-}
+
+		
+	    wdt_counter_reload();
+		tx_thread_sleep(5);//10ms * 5 = 50 tick.
+
+	    }
+ }
+
 /**
  * @brief  :  entry 1
  * @note    
@@ -312,11 +347,10 @@ void  key_thread_entry(ULONG thread_input)
 
 		 }
         
-         
-
+        
         tx_thread_sleep(2);
     
-}
+       }
 
 
 }
