@@ -1,10 +1,10 @@
 #include "bsp.h"
 
-#define MAIN_STACK_SIZE         1024
+#define MAIN_STACK_SIZE         512//1024
 #define DEMO_QUEUE_SIZE         10
 #define PARSE_STACK_SIZE        1024//2048//1024
 #define BROADCAST_STACK_SIZE    512
-#define KEY_STACK_SIZE          512
+#define KEY_STACK_SIZE          1024
 
 /* 定义事件标志位掩码（方便后续扩展其他事件，如 0x02, 0x04） */
 #define CAN_TX_EVENT_STATE_CHANGED  0x01
@@ -269,58 +269,7 @@ void  key_thread_entry(ULONG thread_input)
 
     while (1) {
 
-
-	  #if 0 
-        /* 简单消抖：确认连续两次采样都为按下（低电平 RESET） */
-         if (KEY_POWER_VALUE() == RESET ) {
-             if(cur_power_pressed < 5 )//tx_thread_sleep(10); /* 消抖延时（按实际 tick 频率调整） */
-             {
-                cur_power_pressed ++;
-             }
-        }
-		else if (KEY_MODE_VALUE() == RESET && gpro_t.power_on_flag == true) {
-             if(cur_mode_pressed < 5){
-			    cur_mode_pressed ++;
-			  }
-        }
-
-        if(cur_power_pressed == 5){
-			 cur_power_pressed ++;
-           buzzer_sound_on();
-           //gpro_t.power_on_flag = (gpro_t.power_on_flag == 0) ? 1 : 0;
-         
-		   if(gpro_t.power_on_flag == false )
-             gpro_t.power_on_flag = true;
-		   else 
-		   	 gpro_t.power_on_flag = false;
-		   
-        }
-		else if(KEY_POWER_VALUE() == SET){
-		    cur_power_pressed =0;
-
-         }
-
-        
-		
-
-        /* 模式键：仅在开机状态下，按下瞬间触发一次 */
-        if (cur_mode_pressed == 5){
-			  cur_mode_pressed++ ;
-                buzzer_sound_on();
-                gpro_t.mode_counter_flag++;
-                if (gpro_t.mode_counter_flag > 3) {
-                    gpro_t.mode_counter_flag = 0;
-                }
-				
-         }
-		 else if(KEY_MODE_VALUE() == SET){
-		 	cur_mode_pressed=0;
-
-		 }
-        
-         #else 
-           
-	   if(dc_first_flag == 0){
+        if(dc_first_flag == 0){
            /* 维持 1 秒（1000ms）执行周期，假设 1 Tick = 1ms */
           /* 只有在开机状态、且有功能正在运行，并且倒计时大于 0 时才处理 */
 		   buzzer_sound_on();
@@ -332,9 +281,7 @@ void  key_thread_entry(ULONG thread_input)
 
 		}
 	
-		
-
-		 #endif 
+	
 
         tx_thread_sleep(10);//10ms *10 = 100ms
     
