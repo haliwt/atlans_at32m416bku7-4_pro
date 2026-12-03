@@ -157,7 +157,8 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
     {
         // tx_semaphore_put(&g_broadcast_sem); // 唤醒广播线程立即发一帧最新状态
         //tx_event_flags_set(&g_can_tx_event, 0x01, TX_OR); // 立刻唤醒广播线程发一帧
-        tx_event_flag_set_fun();
+        //tx_event_flag_set_fun();
+        gpro_t.can_rx_data_flag = true;
     }
 }
 

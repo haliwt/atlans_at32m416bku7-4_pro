@@ -181,11 +181,12 @@ static void handler_fan_adc_detected(void)
   * @param
   * @intverl
 **/
-
+uint8_t door_counter;
 static void handler_door_detected(void)
 {
 
    static uint8_t door_open_flag;
+	door_counter++;
 
     /* 1. 消毒功能安全互锁：若门打开（door_closed_flag == true），UV-C 必须立即强制断电并暂停计时 */
     door_light_detect_handler(&gpro_t.light_voltage_mv,&gpro_t.door_closed_flag);
@@ -264,7 +265,7 @@ static void care_hardware_output_update(void)
 	if(g_care_status.dry_func_en == true){//(gpro_t.is_dry_active){ 
 	    fan_speed_2++;
         DRY_ON();
-	    
+	    fan_gear_fun(g_care_status.dry_gear);
 	   // if(gpro_t.process_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
 
 	}
@@ -353,6 +354,8 @@ static void care_machine_init(void)
     gpro_t.ptc_alarm_flag = false;
 	//gpro_t.dry_init_flag = true;
 	g_care_status.dry_gear = 0x03;
+	g_care_status.remain_seconds = 60 * 60;
+	
 
 
 }
@@ -425,12 +428,13 @@ void main_board_task(void)
 		/* B. 并行执行干燥功能 (独立于过程型功能) */
 		if (g_care_status.dry_func_en)
 		{
-			
+			//g_care_status.process_dry_gear = 
 			DRY_ON();
+			
 		}
 		else
 		{
-
+            g_care_status.dry_gear = GEAR_0;
 			DRY_OFF();
 		}
 	}

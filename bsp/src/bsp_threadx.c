@@ -2,7 +2,7 @@
 
 #define MAIN_STACK_SIZE         512//1024
 #define DEMO_QUEUE_SIZE         10
-#define PARSE_STACK_SIZE        1024//2048//1024
+#define PARSE_STACK_SIZE         2048//1024
 #define BROADCAST_STACK_SIZE    512
 #define KEY_STACK_SIZE          1024
 
@@ -69,7 +69,7 @@ void  thread_main_entry(ULONG thread_input);
 void  can_parse_thread_entry(ULONG thread_input);
 
 void  can_broadcast_thread_entry(ULONG thread_input);
-void  key_thread_entry(ULONG thread_input);
+void  main_thread_entry(ULONG thread_input);
 
 
 /* 静态分配 ULONG 数组作为队列底层的物理连续内存块 */
@@ -108,7 +108,7 @@ void tx_application_define(void *first_unused_memory)
                     sizeof(can_queue_memory_pool));      //内存缓冲区的总字节数
 
 
-
+  #if 0
 	 /* Create the main thread.  */
 	tx_thread_create(&thread_0,           /* 任务控制块地址 */   
 					 "thread 0",          /* 任务名 */
@@ -120,6 +120,7 @@ void tx_application_define(void *first_unused_memory)
                      2,                   /* 任务抢占阀值 */
                      TX_NO_TIME_SLICE,    /* 不开启时间片 */
                      TX_AUTO_START);      /* 创建后立即启动 */
+	#endif 
 
     /* Create threads 1 and 2. These threads pass information through a ThreadX
        message queue.  It is also interesting to note that these threads have a time
@@ -152,7 +153,7 @@ void tx_application_define(void *first_unused_memory)
 
 	   tx_thread_create(&thread_3,          	/* 任务控制块地址 */                         
 		             "thread_3",           		/* 任务名 */
-		             key_thread_entry,        	/* 启动任务函数地址 */
+		             main_thread_entry,        	/* 启动任务函数地址 */
 		             0,                         /* 传递给任务的参数 */
                      thread_3_stack,            /* 堆栈基地址 */
                      KEY_STACK_SIZE,       		/* 堆栈空间大小 */  
@@ -169,6 +170,7 @@ void tx_application_define(void *first_unused_memory)
  * @param   None
  * @retval  None
  */
+ #if 0
 void thread_main_entry(ULONG thread_input)
 {
 
@@ -196,6 +198,7 @@ void thread_main_entry(ULONG thread_input)
 
     }
 }
+#endif 
 /**
  * @brief  :  entry 1
  * @note    
@@ -247,7 +250,7 @@ void  can_parse_thread_entry(ULONG thread_input)
         /* 使用 ThreadX 的精准延时，控制 500ms 周期 
          * 假设你的系统 Tick 是 1ms (100 ticks = 1秒，那么 500ms = 50 ticks)
          */
-        wdt_counter_reload();
+       
         tx_thread_sleep(50); 
     }
 }
@@ -260,7 +263,7 @@ void  can_parse_thread_entry(ULONG thread_input)
  */
   uint8_t cur_power_pressed = 0;
   uint8_t cur_mode_pressed  = 0;
-void  key_thread_entry(ULONG thread_input)
+void  main_thread_entry(ULONG thread_input)
 {
 
     /* ARMCC V5 铁律：局部变量必须在最顶部 */
@@ -277,13 +280,18 @@ void  key_thread_entry(ULONG thread_input)
 
 		}
 		else{
-	      power_main_power_handler();
+	     
+		  if(gpro_t.can_rx_data_flag == true){
+		      main_board_task();
+			  gpro_t.can_rx_data_flag = false;
+		  }
+		   power_main_power_handler();
 
 		}
 	
-	
+	   wdt_counter_reload();
 
-        tx_thread_sleep(10);//10ms *10 = 100ms
+       tx_thread_sleep(1);//10ms *10 = 100ms
     
 }
 

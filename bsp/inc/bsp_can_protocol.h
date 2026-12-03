@@ -66,6 +66,7 @@ typedef struct {
     /* --- 1. 过程型功能状态 (除异味/除螨/消毒) --- */
     process_func_e process_func;      // 当前过程型功能 (Bit0~1)
     care_gear_e    process_gear;      // 过程型功能挡位 (Bit0~1: 0~3挡)
+
     uint16_t       remain_seconds;    // 过程型功能剩余时间(秒)，大端发送，仅过程型开启时有效
 
     /* --- 2. 干燥功能状态 (可与过程型功能并行) --- */

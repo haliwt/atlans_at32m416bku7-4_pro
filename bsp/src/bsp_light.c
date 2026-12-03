@@ -11,7 +11,7 @@
 int8_t get_adc2_in1_light_voltage_mv(uint16_t *voltage_mv)
 {
   uint16_t adc_val = 0;
-  volatile uint32_t timeout = 150000; // 180MHz 主频下约 7ms ~ 10ms 超时
+  volatile uint32_t timeout = 10000;//150000; // 180MHz 主频下约 7ms ~ 10ms 超时
 
   /* 1. 配置 ADC2 规则组通道：选择通道 1 (PA1)，序列为 1，采样时间 239.5 个周期 */
   adc_ordinary_channel_set(ADC2, ADC_CHANNEL_1, 1, ADC_SAMPLETIME_239_5);
