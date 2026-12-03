@@ -26,17 +26,29 @@ void tmr11_irq(void)
 			  time_counter ++;
 			  gpro_t.timr11_counter ++ ;
 			  /* 执行衣物护理机的秒倒计时逻辑 */
-			  if(g_care_status.power_status == 1 && g_care_status.remain_dry_seconds > 0)
-			  {
-				  g_care_status.remain_dry_seconds--;
-				  
-				  /* 倒计时自然结束，按协议更新状态 */
-				  if(g_care_status.remain_dry_seconds == 0)
-				  {
-					  g_care_status.process_func = 0; // 关闭过程型功能
-					  g_care_status.process_gear = 0; // 挡位变为0挡提示结束
-				  }
-			  }
+			  #if 1
+			/* 执行衣物护理机的秒倒计时逻辑 */
+            /* 条件：过程型功能已开启 && 剩余时间>0 && 门未打开 && 无硬件故障 */
+            if((g_care_status.process_func != PROCESS_FUNC_OFF) && 
+               (g_care_status.remain_seconds > 0) && 
+               (!g_care_status.is_door_open) && 
+               (g_care_status.fault_code == FAULT_NONE))
+            {
+                g_care_status.remain_seconds--;
+                
+                /* 倒计时自然结束，按协议第5页要求触发“自动关闭完成提示” */
+                if(g_care_status.remain_seconds == 0)
+                {
+                    /* 注意：此处不能把 process_func 设为 0！必须保留原功能码，仅将挡位设为 0 */
+                    g_care_status.process_gear     = CARE_GEAR_0; 
+                    g_care_status.auto_finish_flag = true; // 通知广播线程：发完这次“功能开+0挡”后，再彻底关闭功能
+                    
+                    /* 立即唤醒广播线程提前上报状态（不等 500ms 超时） */
+                    // tx_semaphore_put(&g_broadcast_sem); // 如果你使用了信号量唤醒广播线程，请取消此行注释
+                }
+            
+             }
+			 #endif 
 		  }
 	
 		  /* ============================================================= */

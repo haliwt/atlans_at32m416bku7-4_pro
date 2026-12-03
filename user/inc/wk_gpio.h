@@ -30,6 +30,15 @@ extern "C" {
 
 /* exported types -------------------------------------------------------------*/
 /* add user code begin exported types */
+//FAN GPIO ONE 
+ 
+
+//FAN GPIO TWO 
+
+
+
+/*FAN GPIO END */
+
 #define PLASMA_GPIO_PORT    GPIOA
 #define PLASMA_GPIO_PIN     GPIO_PINS_15     
         

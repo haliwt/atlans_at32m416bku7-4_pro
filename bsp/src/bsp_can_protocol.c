@@ -1,29 +1,14 @@
 #include "bsp.h"
 
-care_machine_status_t g_care_status;
+
 
 can_rxbuf_type g_can_rx_buffer;
+care_status_t g_care_status;
+
 
 //雅特力 AT32M416 工业级 CAN FD 报文发送函数（高可靠量产版）
 
-/* 初始化全局状态变量 (默认为开机就绪状态) */
-#if 0
-care_machine_status_t g_care_status = {
-    .power_status = 1,
-    .process_func = 0,
-    .dry_func_en = false,
-    .process_gear = 0,
-    .dry_gear = 0,
-    .remain_seconds = 0,
-    .temperature = 40,          // 默认示例温度
-    .humidity = 30,             // 默认示例湿度
-    .fault_code = FAULT_NONE
-};
-#else 
-/* 2. 严格按照结构体成员顺序依次赋值（传统 C89 语法） */
 
-
-#endif 
 
 
 /**
@@ -89,13 +74,7 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
         case FUNC_NONE: // 开关机控制
             if (gear_param == 0x00)      // 关机
             {
-                g_care_status.power_status = 0;
-                g_care_status.process_func = 0;
-                g_care_status.dry_func_en = false;
-                g_care_status.remain_deodorize_seconds = 0;
-				g_care_status.remain_mites_seconds = 0;
-				g_care_status.remain_disingfect_seconds = 0;
-				g_care_status.remain_dry_seconds = 0;
+               
             }
             else if (gear_param == 0x04) // 开机
             {
@@ -106,17 +85,9 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
        
         case FUNC_DEODORIZE: // 除异味
 
-		    gpro_t.active_process_func = FUNC_DEODORIZE ;
-
-		   if (gear_param == 0x00) // 关闭当前过程型功能
+		  if (gear_param == 0x00) // 关闭当前过程型功能
               {
-	                g_care_status.power_deodorize_status = false;
-	                g_care_status.process_func = 0;
-	                g_care_status.dry_func_en = false;
-					g_care_status.process_deodorize_fan_speed =0;
-	                g_care_status.remain_deodorize_seconds = 0;
-					gpro_t.process_gear = GEAR_0;
-			        gpro_t.active_process_func = FUNC_DEODORIZE;
+					gpro_t.fun_deodorize_flag = false;
 
 					return ;
                }
@@ -124,16 +95,14 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
 
 				if (gear_param >= 0x01 && gear_param <= 0x03)
 				{
-                    g_care_status.power_deodorize_status = true;
-					//g_care_status.process_func = func_code; // 对应 0x01, 0x02, 0x03,0x04
-					g_care_status.process_gear = gear_param;
-					g_care_status.process_deodorize_fan_speed  = gear_param ;
-					
-					gpro_t.process_gear = gear_param;
+                    gpro_t.fun_deodorize_flag = true;
+					gpro_t.active_process_func = FUNC_DEODORIZE;
+		
+					gpro_t.process_gear = gear_param; // 对应 0x01, 0x02, 0x03,0x04
 			
-					if (gear_param == 1) g_care_status.remain_deodorize_seconds= 30 * 60;
-					else if (gear_param == 2) g_care_status.remain_deodorize_seconds = 45 * 60;
-					else if (gear_param == 3) g_care_status.remain_deodorize_seconds = 60 * 60;
+					if (gear_param == 1) gpro_t.remain_deodorize_seconds= 30 * 60;
+					else if (gear_param == 2) gpro_t.remain_deodorize_seconds = 45 * 60;
+					else if (gear_param == 3) gpro_t.remain_deodorize_seconds = 60 * 60;
 				}
 
 
@@ -141,86 +110,63 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
 
         case FUNC_MITE:     // 除螨
 
-		     gpro_t.active_process_func = FUNC_MITE;
+		    
 
 		     if (gear_param == 0x00) // 关闭当前过程型功能
                 {
-	                g_care_status.power_mites_status = false;
-	                g_care_status.process_func = 0;
-	                g_care_status.dry_func_en = false;
-	                g_care_status.process_mites_fan_speed =0;
-					g_care_status.remain_mites_seconds = 0;
-					gpro_t.process_gear = 0;
+	               
+					gpro_t.fun_mite_flag = false;
 					
 			        return ;
                 }
 
 			 if (gear_param >= 0x01 && gear_param <= 0x03)
 				{
-                    g_care_status.power_mites_status = true;
-					g_care_status.process_func = func_code; // 对应 0x01, 0x02, 0x03,0x04
-					g_care_status.process_gear = gear_param;
-					g_care_status.process_mites_fan_speed  = gear_param ;
+                    gpro_t.active_process_func = FUNC_MITE;
+					gpro_t.fun_mite_flag = true;
 
 					gpro_t.process_gear = gear_param;
 
-					if (gear_param == 1) g_care_status.remain_mites_seconds = 30 * 60;
-                    else if (gear_param == 2) g_care_status.remain_mites_seconds= 45 * 60;
-                    else if (gear_param == 3) g_care_status.remain_mites_seconds = 60 * 60;
+					if (gear_param == 1) gpro_t.remain_mites_seconds = 30 * 60;
+                    else if (gear_param == 2) gpro_t.remain_mites_seconds= 45 * 60;
+                    else if (gear_param == 3) gpro_t.remain_mites_seconds = 60 * 60;
 					
 				}  
 
 			 	
-             
-                    
-
-		break;
+        break;
 				
         case FUNC_DISINFECT: // 消毒
 
-		   gpro_t.active_process_func = FUNC_DISINFECT;
+		  
 
-		if (gear_param == 0x00) // 关闭当前过程型功能
-                {
-	                g_care_status.power_disinfect_status = false;
-	                g_care_status.disinfect_gear = 0;
-	                g_care_status.dry_func_en = false;
-	                g_care_status.remain_disingfect_seconds = 0;
-					g_care_status.process_disinfect_fan_speed =0;
-					gpro_t.process_gear = 0;
+			if (gear_param == 0x00){ // 关闭当前过程型功能
+	                
+	            
+				gpro_t.fun_disinfect_flag = false;
 
-					return ;
-                }
+				return ;
+	        }
 
-		       if (gear_param >= 0x01 && gear_param <= 0x03)
-				{
-                   // g_care_status.power_status = 1;
-                    g_care_status.power_disinfect_status = true;
-					g_care_status.process_func = func_code; // 对应 0x01, 0x02, 0x03,0x04
-					g_care_status.process_gear = gear_param;
-					g_care_status.process_disinfect_fan_speed  = gear_param ;
-			
-                         gpro_t.process_gear = gear_param;
-                        if (gear_param == 1)g_care_status.remain_disingfect_seconds  = 30 * 60;
-                        else if (gear_param == 2) g_care_status.remain_disingfect_seconds  = 45 * 60;
-                        else if (gear_param == 3) g_care_status.remain_disingfect_seconds = 60 * 60;
-                  }
+			if (gear_param >= 0x01 && gear_param <= 0x03)
+			{
+				gpro_t.fun_disinfect_flag = true;
+				gpro_t.active_process_func = FUNC_DISINFECT;
+				gpro_t.process_gear = gear_param;
+				if (gear_param == 1)gpro_t.remain_disingfect_seconds  = 30 * 60;
+				else if (gear_param == 2) gpro_t.remain_disingfect_seconds  = 45 * 60;
+				else if (gear_param == 3) gpro_t.remain_disingfect_seconds = 60 * 60;
+			}
 					
-
-
-
-		break;
+        break;
 				 
         case FUNC_DRY: // 干燥控制 (可与过程型并行)
 
-		     gpro_t.active_process_func = FUNC_DRY;
+		    
 
                 if (gear_param == 0x00) // 关闭当前过程型功能
                 {
-	                g_care_status.power_dry_status = false;
-	                g_care_status.remain_dry_seconds = 0;
-				    g_care_status.process_dry_fan_speed =0;
-					gpro_t.process_gear = 0;
+	                
 					gpro_t.is_dry_active = false;
 
 					return ;
@@ -228,17 +174,14 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
 
 				if (gear_param >= 0x01 && gear_param <= 0x03)
 				{
-                   // g_care_status.power_status = 1;
-                   // g_care_status.power_dry_status = true;
+                    gpro_t.active_process_func = FUNC_DRY;
 				    gpro_t.is_dry_active = true;
-					g_care_status.process_func = func_code; // 对应 0x01, 0x02, 0x03
-					g_care_status.dry_gear = gear_param;
-					g_care_status.process_dry_fan_speed  = func_code;
+				
 					gpro_t.process_gear = gear_param;
 				
-                     if (gear_param == 1) g_care_status.remain_dry_seconds = 30 * 60;
-                     else if (gear_param == 2) g_care_status.remain_dry_seconds = 45 * 60;
-                     else if (gear_param == 3) g_care_status.remain_dry_seconds = 60 * 60;
+                     if (gear_param == 1) gpro_t.remain_dry_seconds = 30 * 60;
+                     else if (gear_param == 2) gpro_t.remain_dry_seconds = 45 * 60;
+                     else if (gear_param == 3) gpro_t.remain_dry_seconds = 60 * 60;
                  }
                    
                 
@@ -288,59 +231,60 @@ void can_parse_thread_handler(void)
 		#endif 
  }
 
+void broadcast_thread_handler(void)
+{
+    /* 1. 数组改为 16 字节对齐 CAN FD 帧长，多余字节自动填 0x00，杜绝越界和脏数据 */
+    uint8_t tx_buf[16] = {0}; 
+
+    while (1)
+    {
+        /* 帧头、广播地址(大端)、功能码长度 */
+        tx_buf[0] = FRAME_HEADER; // 0xAA
+        tx_buf[1] = 0x00;
+        tx_buf[2] = 0x0E;
+        tx_buf[3] = 0x07;
+
+        /* Byte 0: 功能状态 (过程型 Bit 0~1 | 干燥 Bit 2) */
+        tx_buf[4] = (g_care_status.process_func & 0x03);
+        if (g_care_status.dry_func_en)
+        {
+            tx_buf[4] |= (1 << 2);
+        }
+
+        /* Byte 1: 挡位状态 (过程型挡位 Bit 0~1 | 干燥挡位 Bit 2~3) */
+        tx_buf[5] = (g_care_status.process_gear & 0x03);
+        tx_buf[5] |= ((g_care_status.dry_gear & 0x03) << 2); // 请核对你的干燥挡位变量名
+
+        /* Byte 2~3: 过程型功能剩余时间(秒) - 大端模式 */
+        tx_buf[6] = (uint8_t)((g_care_status.remain_seconds >> 8) & 0xFF);
+        tx_buf[7] = (uint8_t)(g_care_status.remain_seconds & 0xFF);
+
+        /* Byte 4~5: 温度、湿度 */
+        tx_buf[8] = g_care_status.temperature;
+        tx_buf[9] = g_care_status.humidity;
+
+        /* Byte 6: 故障码 (0xFF 表示门开暂停) */
+        tx_buf[10] = g_care_status.fault_code;
+
+        /* 校验码 (帧头到功能码共 11 字节和校验) & 结束帧 */
+        tx_buf[11] = calculate_checksum(tx_buf, 11);
+        tx_buf[12] = FRAME_TAIL; // 0x55
+
+        /* 发送 CAN FD 报文 */
+        AT32_CANFD_SendData(CAN_ID_BROADCAST, tx_buf, 13);
+
+        /* 恢复 500ms 周期延时 (1 Tick = 10ms) */
+        tx_thread_sleep(50);
+    }
+}
+
 
 /**
   * @brief  ThreadX 500ms 周期状态广播发送线程
   * @param  thread_input: 线程输入参数
   * @retval 无
-  */
-void broadcast_thread_handler(void)
-{
-    uint8_t tx_buf[13]; // 帧头(1) + 广播地址(2) + 长度(1) + 数据域(7) + 校验(1) + 帧尾(1) = 13 字节
+**/
 
-    while (1)
-    {
-        /* 1. 组装固定帧头及地址（广播地址 0x000E，全量包长度 0x07） */
-        tx_buf[0] = FRAME_HEADER;
-        tx_buf[1] = 0x00;
-        tx_buf[2] = 0x0E;// 接收广播地址[cite: 5]
-        tx_buf[3] = 0x07;// 数据长度[cite: 5]
-
-        /* 2. 组装 Byte 0: 功能状态 (过程型 Bit 0~1 | 干燥型 Bit 2) */
-        tx_buf[4] = (g_care_status.process_func & 0x03);
-        if (g_care_status.dry_func_en)
-        {
-            tx_buf[4] |= (1 << 2); // Bit 2 置 1
-        }
-
-        /* 3. 组装 Byte 1: 挡位状态 (过程型挡位 Bit 0~1 | 干燥型挡位 Bit 2~3)(gear-1,-2,-3) */
-        tx_buf[5] = (g_care_status.process_gear & 0x03);
-        tx_buf[5] |= ((g_care_status.dry_gear & 0x03) << 2);
-
-        /* 4. 组装 Byte 2~3: 剩余时间 (大端模式) */
-        tx_buf[6] = (uint8_t)((g_care_status.remain_dry_seconds >> 8) & 0xFF);
-        tx_buf[7] = (uint8_t)(g_care_status.remain_dry_seconds & 0xFF);
-
-        /* 5. 组装 Byte 4 & Byte 5: 温湿度 */
-        tx_buf[8] = g_care_status.temperature;
-        tx_buf[9] = g_care_status.humidity;
-
-        /* 6. 组装 Byte 6: 故障码 */
-        tx_buf[10] = g_care_status.fault_code;
-
-        /* 7. 计算和校验 (从 tx_buf[0] 加到 tx_buf[10]) */
-        tx_buf[11] = calculate_checksum(tx_buf, 11);
-
-        /* 8. 填充结束帧 */
-        tx_buf[12] = FRAME_TAIL;
-
-        /* 9. 调用底层硬件驱动，通过扩展帧发送全量 CAN FD 报文 */
-        AT32_CANFD_SendData(CAN_ID_BROADCAST, tx_buf, 13);
-
-        /* 10. 维持线程 500ms 周期（假设 1 Tick = 10ms） */
-        //tx_thread_sleep(50);
-    }
-}
 
 
 #if 0

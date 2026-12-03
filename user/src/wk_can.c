@@ -21,7 +21,7 @@
 
 /**
   * @brief  init can1 function.
-  * @param  none
+  * @param  仲裁段和数据段波特率：500kps.
   * @retval none
   */
 void wk_can1_init(void)
@@ -69,14 +69,16 @@ void wk_can1_init(void)
   can_bittime_default_para_init(&can_bittime_struct);
 
   /*set boudrate = pclk/(bittime_div *(bts1_size + bts2_size))-----------------------*/
-  can_bittime_struct.bittime_div = 1;
+  /* set baudrate = 180MHz / (2 * (135 + 45)) = 500kbps (采样点 75%) */
+  can_bittime_struct.bittime_div = 2,//1;
   can_bittime_struct.ac_bts1_size = 135;
-  can_bittime_struct.ac_bts2_size = 45;
-  can_bittime_struct.ac_rsaw_size = 45;
-  can_bittime_struct.fd_bts1_size  = 27;
-  can_bittime_struct.fd_bts2_size = 9;
-  can_bittime_struct.fd_rsaw_size = 9;
-  can_bittime_struct.fd_ssp_offset = 28;
+  can_bittime_struct.ac_bts2_size = 45;  // 45 TQ
+  can_bittime_struct.ac_rsaw_size = 45; // SJW 同步跳转宽度
+   /* 数据段设置：与仲裁段保持一致，同为 500kbps */
+  can_bittime_struct.fd_bts1_size  = 135; // 原为 27，改为 135
+  can_bittime_struct.fd_bts2_size = 45;// 原为 9，改为 45
+  can_bittime_struct.fd_rsaw_size = 45; // 原为 9，改为 45
+  can_bittime_struct.fd_ssp_offset = 0;//28;  // 500kbps 速率较低，关闭次级采样点补偿（设为 0）
   can_bittime_set(CAN1, &can_bittime_struct);
 
   /* enable the ISO 11898-1:2015 protocol mode of CAN-FD */

@@ -227,13 +227,12 @@ void  can_parse_thread_entry(ULONG thread_input)
 }
 
 /**
- * @brief  :  entry 1
+ * @brief  :   CAN 广播线程入口函数 
  * @note    
  * @param   None
  * @retval  None
  */
- /* 2. CAN 广播线程入口函数 */
-void can_broadcast_thread_entry(ULONG thread_input)
+ void can_broadcast_thread_entry(ULONG thread_input)
 {
      (void)thread_input; // 消除未引用警告
 	while (1)
@@ -257,15 +256,11 @@ void can_broadcast_thread_entry(ULONG thread_input)
  * @retval  None
  */
   uint8_t cur_power_pressed = 0;
-     uint8_t cur_mode_pressed  = 0;
-	 
+  uint8_t cur_mode_pressed  = 0;
 void  key_thread_entry(ULONG thread_input)
 {
 
- 
-    
-
-    (void)thread_input;
+   (void)thread_input;
 
     while (1) {
         /* 简单消抖：确认连续两次采样都为按下（低电平 RESET） */

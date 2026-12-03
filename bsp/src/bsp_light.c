@@ -1,6 +1,6 @@
 #include "bsp.h"
 
-#define LIGHT_THRESHOLD_MV    200//1500  // 示例阈值：1500mV (低于此值认为有光即门开，具体根据硬件电路调整)
+#define LIGHT_THRESHOLD_MV    1500//200//1500-test  // 示例阈值：1500mV (低于此值认为有光即门开，具体根据硬件电路调整)
 
 
 /**

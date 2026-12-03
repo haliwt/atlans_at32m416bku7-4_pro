@@ -163,7 +163,8 @@ static void handler_fan_adc_detected(void)
 
     if(gpro_t.fan_fault_flag== true){
 
-        
+	    DRY_OFF();
+        fan_fault_sound();
         return ;
 	}
 	fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
@@ -177,7 +178,17 @@ static void handler_fan_adc_detected(void)
 
 static void handler_door_detected(void)
 {
-	door_light_detect_handler(&gpro_t.light_voltage_mv,&gpro_t.door_closed_flag);
+     /* 1. 消毒功能安全互锁：若门打开（door_closed_flag == true），UV-C 必须立即强制断电并暂停计时 */
+    door_light_detect_handler(&gpro_t.light_voltage_mv,&gpro_t.door_closed_flag);
+
+	if(gpro_t.active_process_func == FUNC_DISINFECT && gpro_t.door_closed_flag == true)
+    {
+        uvc_led_off();//gpio_bits_write(UV_C_PORT, UV_C_PIN, FALSE); /* 强制关闭 UV-C 灯具 */
+                                            //door is open is "1"
+        gpro_t.is_process_paused = true;     /* 过程暂停 */
+        return;
+    }
+	else if(gpro_t.door_closed_flag == false) gpro_t.is_process_paused = false; 
 
 }
 /**
@@ -228,82 +239,73 @@ static void care_hardware_output_update(void)
     }
 
 	if (gpro_t.is_dry_active){ 
-		fan_speed_2++;
-       DRY_ON();
-	   if(gpro_t.dry_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
+	    fan_speed_2++;
+        DRY_ON();
+	    if(gpro_t.process_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
 
 	}
-
-    /* 1. 消毒功能安全互锁：若门打开（door_closed_flag == false），UV-C 必须立即强制断电并暂停计时 */
-    if (gpro_t.active_process_func == FUNC_DISINFECT && !gpro_t.door_closed_flag)
-    {
-        uvc_led_off();//gpio_bits_write(UV_C_PORT, UV_C_PIN, FALSE); /* 强制关闭 UV-C 灯具 */
-                                            //door is open is "1"
-        gpro_t.is_process_paused = true;     /* 过程暂停 */
-        return;
-    }
-    else if (gpro_t.is_process_paused && gpro_t.door_closed_flag)
-    {
-
-		//uvc_led_on();/* UV-C 灯具 关门后自动恢复运行 */
-        gpro_t.is_process_paused = false;
+	else if(gpro_t.is_dry_active == false){
+          DRY_OFF();
     }
 
-    /* 2. 过程型模块控制（除异味 / 除螨 / 消毒） */
-    if (gpro_t.is_process_running && !gpro_t.is_process_paused)
-    {
+	if(gpro_t.fun_deodorize_flag == false && gpro_t.fun_disinfect_flag == false && gpro_t.fun_mite_flag == false){
 
-         /* 共用等离子模块：在除异味、除螨、消毒时均开启 */
-        if((gpro_t.active_process_func == FUNC_DEODORIZE || 
-            gpro_t.active_process_func == FUNC_MITE || 
-            gpro_t.active_process_func == FUNC_DISINFECT) && gpro_t.process_gear !=0) 
-         {
-            //gpio_bits_write(PLASMA_PORT, PLASMA_PIN, TRUE);
-            if(gpro_t.active_process_func == FUNC_MITE){
-                PLASMA_ON();  
-			}
-			else{
-			   PLASMA_ON();  
-               NEGATIVE_ON();
+            PLASMA_OFF();  
+	        NEGATIVE_OFF();
+			uvc_led_off();
 
-			}
-        }
-
-        /* 消毒专属：开启 UV-C 灯具 */
-        if (gpro_t.active_process_func == FUNC_DISINFECT && gpro_t.process_gear !=0)
-        {
-            uvc_led_on();//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
-            //NEGATIVE_ON();
-        }
-
-        /* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
-        switch (gpro_t.process_gear)
-        {
-
-		    case GEAR_0:
-
-            break;
-
-
-			case GEAR_1:
-               fan_set_gear(1);/* 低档 30% 占空比 */
-                break;
-            case GEAR_2:
-               fan_set_gear(2); /* 中档 50% 占空比 */
-                break;
-            case GEAR_3:
-                 fan_set_gear(3);  /* 高档 100% 占空比 */
-                break;
-        }
-    }
-	else 
-    {
-        /* 过程型功能未运行或暂停时，关闭等离子与 UV-C */
-        
-        PLASMA_OFF();  
-        NEGATIVE_OFF();
-		uvc_led_off();
+		   if(gpro_t.is_dry_active == false){
+             DRY_OFF();
+		     fan_set_gear(0);
+		   }
+		   return ;
 	}
+
+	/* 2. 过程型模块控制（除异味 / 除螨 / 消毒） */
+	if((gpro_t.active_process_func == FUNC_DEODORIZE || 
+	gpro_t.active_process_func == FUNC_MITE || 
+	gpro_t.active_process_func == FUNC_DISINFECT) 
+	&& gpro_t.is_process_paused== false) {
+		//gpio_bits_write(PLASMA_PORT, PLASMA_PIN, TRUE);
+		if(gpro_t.active_process_func == FUNC_MITE){
+			PLASMA_ON();  
+		}
+		else{
+			PLASMA_ON();  
+			NEGATIVE_ON();
+
+		}
+
+
+		/* 消毒专属：开启 UV-C 灯具 */
+		if (gpro_t.active_process_func == FUNC_DISINFECT)
+		{
+			uvc_led_on();//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
+			//NEGATIVE_ON();
+		}
+
+		/* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
+		switch (gpro_t.process_gear)
+		{
+
+			case GEAR_0:
+
+			break;
+
+	        case GEAR_1:
+				fan_set_gear(1);/* 低档 30% 占空比 */
+			break;
+			
+			case GEAR_2:
+				fan_set_gear(2); /* 中档 50% 占空比 */
+			break;
+			
+			case GEAR_3:
+				fan_set_gear(3);  /* 高档 100% 占空比 */
+			break;
+		}
+	}
+	
        
 }
 
@@ -320,13 +322,13 @@ static void care_machine_init(void)
     gpro_t.active_process_func = FUNC_NONE;
     gpro_t.process_gear = 0;
     gpro_t.process_countdown_s = 0;
-    gpro_t.is_process_running = false;
+  
     gpro_t.is_process_paused = false;
 
     gpro_t.is_dry_active = true;     /* 干燥作为维持型功能，默认常驻 */
-    gpro_t.dry_gear = GEAR_2;        /* 默认标准档 */
-
-    gpro_t.door_closed_flag = true;  //door is close .
+   
+    gpro_t.process_gear = GEAR_2;
+    gpro_t.door_closed_flag = false ;  //door is close .
     gpro_t.fan_fault_flag = false;
     gpro_t.ptc_alarm_flag = false;
 
