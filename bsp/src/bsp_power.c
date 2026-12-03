@@ -197,15 +197,12 @@ static void handler_door_detected(void)
                                             //door is open is "1"
         gpro_t.is_process_paused = true;     /* 过程暂停 */
 		g_care_status.fault_code = 	0xFF;
-		if(door_open_flag==0){
-			door_open_flag++;
-	      broadcast_thread_handler();
-
-		}
+		door_open_flag=0;
 		
-        return;
+		
+		return;
     }
-	else if(gpro_t.door_closed_flag == false){
+	else if(gpro_t.door_closed_flag == false && g_care_status.process_func == PROCESS_FUNC_STERILIZE){
 		gpro_t.is_process_paused = false; 
 		door_open_flag =0;
 		if(g_care_status.fault_code != 0x01 && g_care_status.fault_code != 0x02 && g_care_status.fault_code != 0x03){
@@ -256,11 +253,13 @@ static void care_hardware_output_update(void)
 {
     counter_1++;
   /* 安全检查：如果发生 PTC 高温报警（>=98度）或风扇故障，强制关闭高危模块 */
-    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true)
+    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true || gpro_t.is_process_paused==true)
     {
         counter_2++;
         return;
     }
+
+	
 
 	if(g_care_status.dry_func_en == true){//(gpro_t.is_dry_active){ 
 	    fan_speed_2++;
