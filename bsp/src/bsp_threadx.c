@@ -2,9 +2,13 @@
 
 #define MAIN_STACK_SIZE         1024
 #define DEMO_QUEUE_SIZE         10
-#define PARSE_STACK_SIZE        2048//1024
+#define PARSE_STACK_SIZE        1024//2048//1024
 #define BROADCAST_STACK_SIZE    512
-#define KEY_STACK_SIZE           512
+#define KEY_STACK_SIZE          512
+
+/* 定义事件标志位掩码（方便后续扩展其他事件，如 0x02, 0x04） */
+#define CAN_TX_EVENT_STATE_CHANGED  0x01
+
 
 /* --- 1. 外部变量或宏定义（根据你实际的工程修改） --- */
 
@@ -15,6 +19,11 @@
 
 
 /* --- 2. 定义 ThreadX 线程组件（全局静态分配） --- */
+/* 定义全局事件标志组控制块 */
+TX_EVENT_FLAGS_GROUP g_can_tx_event;
+
+
+
 
 //static uint8_t   broadcast_stack[BROADCAST_STACK_SIZE]; 
 
@@ -85,7 +94,11 @@ void tx_application_define(void *first_unused_memory)
      /* 1. 优先创建用于中断与任务同步的“信号量” */
    // tx_semaphore_create(&can_rx_semaphore, "CAN_RX_Semaphore", 0);
 	//tx_queue_create(&can_rx_queue, "can_rx_queue", TX_1_ULONG, queue_0_area, DEMO_QUEUE_SIZE*sizeof(ULONG));
-     /* 1. 【修复】安全创建 CAN FD 专用消息队列，传入正确的结构体字长与独立存储池 */
+
+     /* 创建事件标志组 */
+      tx_event_flags_create(&g_can_tx_event, "CAN TX Event Group");
+
+	 /* 1. 【修复】安全创建 CAN FD 专用消息队列，传入正确的结构体字长与独立存储池 */
         /* 1. 安全创建唯一的 CAN FD 原生消息队列 */
     /* 严格按照结构体计算出来的 ULONG 尺寸搬运，彻底规避内存越界覆写死机隐患 */
     tx_queue_create(&can_rx_queue,                       //队列控制块指针
@@ -143,8 +156,8 @@ void tx_application_define(void *first_unused_memory)
 		             0,                         /* 传递给任务的参数 */
                      thread_3_stack,            /* 堆栈基地址 */
                      KEY_STACK_SIZE,       		/* 堆栈空间大小 */  
-                     0,                    			/* 任务优先级*/
-                     0,                           	/* 任务抢占阀值 */
+                     4,                    			/* 任务优先级*/
+                     4,                           	/* 任务抢占阀值 */
                      TX_NO_TIME_SLICE,              /* 不开启时间片 */
                      TX_AUTO_START);                /* 创建后立即启动 */
 
@@ -160,6 +173,8 @@ void thread_main_entry(ULONG thread_input)
 {
      /* ARMCC V5 铁律：局部变量必须在最顶部 */
 	static uint8_t dc_first_flag=0 ;
+	ULONG actual_flags;
+    UINT status;
 
     (void)thread_input; // 消除未引用警告
 	
@@ -167,7 +182,18 @@ void thread_main_entry(ULONG thread_input)
      /* This thread simply sits in while-forever-sleep loop.  */
     while(1)
     {
-        
+
+         status = tx_event_flags_get(&g_can_tx_event,
+			                         0x01,
+			                         TX_OR_CLEAR,
+			                          &actual_flags,
+			                          TX_WAIT_FOREVER);
+
+			if (status == TX_SUCCESS)
+			{
+			    /* 收到 0x01 事件且已自动清零，立刻发送一帧 */
+			    main_board_task();
+			}
 
 		if(gpro_t.power_on_flag == true){
            /* 维持 1 秒（1000ms）执行周期，假设 1 Tick = 1ms */
@@ -263,10 +289,11 @@ void  key_thread_entry(ULONG thread_input)
    (void)thread_input;
 
     while (1) {
-        /* 简单消抖：确认连续两次采样都为按下（低电平 RESET） */
-       
 
-        if (KEY_POWER_VALUE() == RESET ) {
+
+	  #if 0 
+        /* 简单消抖：确认连续两次采样都为按下（低电平 RESET） */
+         if (KEY_POWER_VALUE() == RESET ) {
              if(cur_power_pressed < 5 )//tx_thread_sleep(10); /* 消抖延时（按实际 tick 频率调整） */
              {
                 cur_power_pressed ++;
@@ -312,12 +339,23 @@ void  key_thread_entry(ULONG thread_input)
 
 		 }
         
-         
+         #else 
+
+
+		 #endif 
 
         tx_thread_sleep(2);
     
 }
 
+
+}
+
+
+void tx_event_flag_set_fun(void)
+{
+
+  tx_event_flags_set(&g_can_tx_event, 0x01, TX_OR); // 立刻唤醒广播线程发一帧
 
 }
 

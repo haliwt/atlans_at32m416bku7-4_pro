@@ -42,6 +42,10 @@ static void care_machine_init(void);
 
 static void power_on_cycle_handler(void);
 
+static void fan_gear_fun(care_gear_e gear_level);
+
+static Hardware_Stop_Process_Actuators(void);// 关闭除味/除螨/消毒相关外设
+
 
 /************************************************************************
  *
@@ -181,7 +185,7 @@ static void handler_door_detected(void)
      /* 1. 消毒功能安全互锁：若门打开（door_closed_flag == true），UV-C 必须立即强制断电并暂停计时 */
     door_light_detect_handler(&gpro_t.light_voltage_mv,&gpro_t.door_closed_flag);
 
-	if(gpro_t.active_process_func == FUNC_DISINFECT && gpro_t.door_closed_flag == true)
+	if(g_care_status.process_func == PROCESS_FUNC_STERILIZE && gpro_t.door_closed_flag == true)
     {
         uvc_led_off();//gpio_bits_write(UV_C_PORT, UV_C_PIN, FALSE); /* 强制关闭 UV-C 灯具 */
                                             //door is open is "1"
@@ -238,54 +242,51 @@ static void care_hardware_output_update(void)
         return;
     }
 
-	if (gpro_t.is_dry_active){ 
+	if(g_care_status.dry_func_en == true){//(gpro_t.is_dry_active){ 
 	    fan_speed_2++;
         DRY_ON();
-	    if(gpro_t.process_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
+	   // if(gpro_t.process_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
 
 	}
-	else if(gpro_t.is_dry_active == false){
+	else if(g_care_status.dry_func_en == false){//if(gpro_t.is_dry_active == false){
           DRY_OFF();
     }
 
-	if(gpro_t.fun_deodorize_flag == false && gpro_t.fun_disinfect_flag == false && gpro_t.fun_mite_flag == false){
+	if(g_care_status.process_gear == CARE_GEAR_0 &&  g_care_status.auto_finish_flag == true){
+		
+        // g_care_status.auto_finish_flag = true; // 通知广播线程：发完这次“功能开+0挡”后，再彻底关闭功能
 
             PLASMA_OFF();  
 	        NEGATIVE_OFF();
 			uvc_led_off();
 
-		   if(gpro_t.is_dry_active == false){
-             DRY_OFF();
-		     fan_set_gear(0);
+		   if(g_care_status.dry_func_en  == false){
+              DRY_OFF();
+		      fan_set_gear(0);
 		   }
 		   return ;
 	}
 
+
+	
+
 	/* 2. 过程型模块控制（除异味 / 除螨 / 消毒） */
-	if((gpro_t.active_process_func == FUNC_DEODORIZE || 
-	gpro_t.active_process_func == FUNC_MITE || 
-	gpro_t.active_process_func == FUNC_DISINFECT) 
-	&& gpro_t.is_process_paused== false) {
-		//gpio_bits_write(PLASMA_PORT, PLASMA_PIN, TRUE);
-		if(gpro_t.active_process_func == FUNC_MITE){
-			PLASMA_ON();  
-		}
-		else{
-			PLASMA_ON();  
-			NEGATIVE_ON();
-
-		}
-
-
-		/* 消毒专属：开启 UV-C 灯具 */
-		if (gpro_t.active_process_func == FUNC_DISINFECT)
+    if(g_care_status.process_func != PROCESS_FUNC_OFF){
+	
+		    PLASMA_ON();  
+			NEGATIVE_ON();  
+	    /* 消毒专属：开启 UV-C 灯具 */
+		if (g_care_status.process_func ==PROCESS_FUNC_STERILIZE)
 		{
 			uvc_led_on();//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
 			//NEGATIVE_ON();
 		}
+	}
+
+	
 
 		/* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
-		switch (gpro_t.process_gear)
+		switch (g_care_status.process_gear)
 		{
 
 			case GEAR_0:
@@ -304,10 +305,10 @@ static void care_hardware_output_update(void)
 				fan_set_gear(3);  /* 高档 100% 占空比 */
 			break;
 		}
-	}
+}
 	
        
-}
+
 
 
 /**
@@ -319,18 +320,151 @@ static void care_hardware_output_update(void)
 static void care_machine_init(void)
 {
     /* 初始化结构体变量 */
-    gpro_t.active_process_func = FUNC_NONE;
-    gpro_t.process_gear = 0;
-    gpro_t.process_countdown_s = 0;
-  
+    //gpro_t.active_process_func = FUNC_NONE;
+    g_care_status.process_func = PROCESS_FUNC_OFF;
+
     gpro_t.is_process_paused = false;
 
-    gpro_t.is_dry_active = true;     /* 干燥作为维持型功能，默认常驻 */
-   
-    gpro_t.process_gear = GEAR_2;
+    //gpro_t.is_dry_active = true;     /* 干燥作为维持型功能，默认常驻 */
+    g_care_status.dry_func_en = true;
+
     gpro_t.door_closed_flag = false ;  //door is close .
     gpro_t.fan_fault_flag = false;
     gpro_t.ptc_alarm_flag = false;
+
+
+}
+/**
+ * @brief  
+ * @param
+ * @input 
+ * @retval 
+ */
+void main_board_task(void)
+{
+	
+	/* 1. 最高安全优先级：发生真实硬件故障(E1/E2/超温) 或 门开暂停(0xFF) */
+	if (g_care_status.fault_code != FAULT_NONE || g_care_status.is_door_open)
+	{
+		/* 立即切断所有危险负载（紫外线灯、臭氧、PTC加热器等），确保人身安全 */
+		//Hardware_Stop_All_Actuators();
+		uvc_led_off();
+	}
+	else
+	{
+		/* 2. 正常无故障且关门状态：并行执行“过程型功能”与“干燥功能” */
+
+		/* A. 执行过程型功能 (除异味 / 除螨 / 消毒 三选一) */
+		switch (g_care_status.process_func)
+		{
+			case PROCESS_FUNC_DEODORIZE: // 0x01: 除异味
+				//Hardware_Run_Deodorize(g_care_status.process_gear);
+				fan_gear_fun(g_care_status.process_gear);
+				/* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
+			
+				PLASMA_ON();  
+				NEGATIVE_ON();
+			break;
+
+			case PROCESS_FUNC_MITE: 	 // 0x02: 除螨
+				//Hardware_Run_Mite(g_care_status.process_gear);
+				fan_gear_fun(g_care_status.process_gear);
+			
+			    PLASMA_ON();  
+				NEGATIVE_ON();
+			break;
+
+			case PROCESS_FUNC_STERILIZE: // 0x03: 消毒
+				//Hardware_Run_Sterilize(g_care_status.process_gear);
+
+				fan_gear_fun(g_care_status.process_gear);
+				
+			    uvc_led_on();
+				PLASMA_ON();  
+				NEGATIVE_ON();
+			break;
+
+			case PROCESS_FUNC_OFF:
+                Hardware_Stop_Process_Actuators(); // 关闭除味/除螨/消毒相关外设
+			break;
+			
+			default:
+				Hardware_Stop_Process_Actuators(); // 关闭除味/除螨/消毒相关外设
+			break;
+		}
+
+		/* B. 并行执行干燥功能 (独立于过程型功能) */
+		if (g_care_status.dry_func_en)
+		{
+			//Hardware_Run_Dry(g_care_status.dry_gear, g_care_status.temperature);
+			//gpro_t.is_dry_active = true;
+			DRY_ON();
+		}
+		else
+		{
+			//Hardware_Stop_Dry_Actuators(); // 关闭PTC加热与烘干风道
+		    //gpro_t.is_dry_active = false;
+			DRY_OFF();
+		}
+	}
+
+	
+	
+}
+/**
+ * @brief  
+ * @param
+ * @input 
+ * @retval 
+ */
+static void fan_gear_fun(care_gear_e gear_level)
+{
+     	switch (gear_level)
+		{
+
+			case GEAR_0:
+              //   fan_set_gear(0);
+			break;
+
+	        case GEAR_1:
+				fan_set_gear(1);/* 低档 30% 占空比 */
+			break;
+			
+			case GEAR_2:
+				fan_set_gear(2); /* 中档 50% 占空比 */
+			break;
+			
+			case GEAR_3:
+				fan_set_gear(3);  /* 高档 100% 占空比 */
+			break;
+		}
+
+
+}
+/**
+ * @brief  
+ * @param
+ * @input 
+ * @retval 
+ */
+static Hardware_Stop_Process_Actuators(void)// 关闭除味/除螨/消毒相关外设
+{
+    if(g_care_status.dry_func_en == false){
+          DRY_OFF();
+    }
+
+	if(g_care_status.process_func == PROCESS_FUNC_OFF){// == false && gpro_t.fun_disinfect_flag == false && gpro_t.fun_mite_flag == false){
+
+            PLASMA_OFF();  
+	        NEGATIVE_OFF();
+			uvc_led_off();
+
+		   if(g_care_status.dry_func_en == false){
+             DRY_OFF();
+		     fan_set_gear(0);
+		   }
+		   return ;
+	}
 
 
 }

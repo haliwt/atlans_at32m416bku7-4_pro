@@ -8,7 +8,7 @@
 
 void power_main_power_handler(void);
 
-
+void main_board_task(void);
 
 #endif 
 

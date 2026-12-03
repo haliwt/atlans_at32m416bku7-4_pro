@@ -9,6 +9,7 @@
 
 extern TX_QUEUE can_rx_queue;
 
+void tx_event_flag_set_fun(void);
 
 #endif 
 

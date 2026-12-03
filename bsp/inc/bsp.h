@@ -69,10 +69,10 @@ typedef struct MANI_PRO_T{
   uint8_t mode_counter_flag;
 
   uint8_t dc_power;
-  bool fun_mite_flag ;
-  bool fun_disinfect_flag;
-  bool fun_deodorize_flag; //除异味
-  bool fun_dry_flag;
+  //bool fun_mite_flag ;
+  //bool fun_disinfect_flag;
+  //bool fun_deodorize_flag; //除异味
+  //bool fun_dry_flag;
 
   int16_t aht30_temperature_value;
   int16_t aht30_humidity_value;
@@ -93,19 +93,19 @@ typedef struct MANI_PRO_T{
     bool     door_closed_flag;  /* 门状态标志位 (true: 门已关闭, false: 门已打开) */
 
     /* 当前运行状态 */
-    care_func_t active_process_func; /* 当前运行的过程型功能 */
-    uint8_t process_gear;        /* 过程型功能档位 */
-    uint16_t    process_countdown_s; /* 过程型功能倒计时（秒） */
+   // care_func_t active_process_func; /* 当前运行的过程型功能 */
+    //uint8_t process_gear;        /* 过程型功能档位 */
+    //uint16_t    process_countdown_s; /* 过程型功能倒计时（秒） */
 
     bool        is_process_paused;   /* 是否因开门导致暂停 */
 
-    bool        is_dry_active;       /* 干燥功能是否开启 */
+    //bool        is_dry_active;       /* 干燥功能是否开启 */
 	bool        send_aht30_data_flag ;
 
-	uint16_t remain_deodorize_seconds ;
-	uint16_t remain_mites_seconds ;
-	uint16_t remain_disingfect_seconds;
-	uint16_t remain_dry_seconds;
+	//uint16_t remain_deodorize_seconds ;
+	//uint16_t remain_mites_seconds ;
+	//uint16_t remain_disingfect_seconds;
+	//uint16_t remain_dry_seconds;
                  
 
 }_main_pro_t;
