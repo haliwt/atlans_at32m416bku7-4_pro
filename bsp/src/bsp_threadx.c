@@ -171,8 +171,7 @@ void tx_application_define(void *first_unused_memory)
  */
 void thread_main_entry(ULONG thread_input)
 {
-     /* ARMCC V5 铁律：局部变量必须在最顶部 */
-	static uint8_t dc_first_flag=0 ;
+
 	ULONG actual_flags;
     UINT status;
 
@@ -195,28 +194,6 @@ void thread_main_entry(ULONG thread_input)
 			    main_board_task();
 			}
 
-		if(gpro_t.power_on_flag == true){
-           /* 维持 1 秒（1000ms）执行周期，假设 1 Tick = 1ms */
-          /* 只有在开机状态、且有功能正在运行，并且倒计时大于 0 时才处理 */
-           power_main_power_handler();
-	
-
-		}
-		else{
-		  gpro_t.dc_power = 0;
-		  if(dc_first_flag ==0){
-			 dc_first_flag++;
-
-             buzzer_sound_on();
-		  }
-          LED_POWER_OFF() ;
-		  LED_1_OFF();
-		  uvc_led_off();
-
-
-		}
-	
-		tx_thread_sleep(5);//10ms * 20 = 200ms .
     }
 }
 /**
@@ -286,6 +263,8 @@ void  can_parse_thread_entry(ULONG thread_input)
 void  key_thread_entry(ULONG thread_input)
 {
 
+    /* ARMCC V5 铁律：局部变量必须在最顶部 */
+	static uint8_t dc_first_flag=0 ;
    (void)thread_input;
 
     while (1) {
@@ -340,11 +319,24 @@ void  key_thread_entry(ULONG thread_input)
 		 }
         
          #else 
+           
+	   if(dc_first_flag == 0){
+           /* 维持 1 秒（1000ms）执行周期，假设 1 Tick = 1ms */
+          /* 只有在开机状态、且有功能正在运行，并且倒计时大于 0 时才处理 */
+		   buzzer_sound_on();
+           dc_first_flag++;
 
+		}
+		else{
+	      power_main_power_handler();
+
+		}
+	
+		
 
 		 #endif 
 
-        tx_thread_sleep(2);
+        tx_thread_sleep(10);//10ms *10 = 100ms
     
 }
 

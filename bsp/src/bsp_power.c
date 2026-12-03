@@ -148,6 +148,8 @@ static void handler_read_aht30(void)
   if(check_aht30_flag == 0){
 
      gpro_t.send_aht30_data_flag = true;
+	 g_care_status.temperature =(uint8_t)gpro_t.aht30_temperature_value;
+     g_care_status.humidity   = (uint8_t)gpro_t.aht30_humidity_value;
   }
   else{
 
@@ -245,6 +247,9 @@ static void care_hardware_output_update(void)
 	if(g_care_status.dry_func_en == true){//(gpro_t.is_dry_active){ 
 	    fan_speed_2++;
         DRY_ON();
+	    if(gpro_t.dry_init_flag == true){
+		    fan_set_gear(3);
+        }
 	   // if(gpro_t.process_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
 
 	}
@@ -331,6 +336,7 @@ static void care_machine_init(void)
     gpro_t.door_closed_flag = false ;  //door is close .
     gpro_t.fan_fault_flag = false;
     gpro_t.ptc_alarm_flag = false;
+	gpro_t.dry_init_flag = true;
 
 
 }
@@ -359,6 +365,8 @@ void main_board_task(void)
 		{
 			case PROCESS_FUNC_DEODORIZE: // 0x01: 除异味
 				//Hardware_Run_Deodorize(g_care_status.process_gear);
+				 buzzer_sound_on();
+				gpro_t.dry_init_flag = false;
 				fan_gear_fun(g_care_status.process_gear);
 				/* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
 			
@@ -368,6 +376,8 @@ void main_board_task(void)
 
 			case PROCESS_FUNC_MITE: 	 // 0x02: 除螨
 				//Hardware_Run_Mite(g_care_status.process_gear);
+				 buzzer_sound_on();
+				gpro_t.dry_init_flag = false;
 				fan_gear_fun(g_care_status.process_gear);
 			
 			    PLASMA_ON();  
@@ -376,7 +386,8 @@ void main_board_task(void)
 
 			case PROCESS_FUNC_STERILIZE: // 0x03: 消毒
 				//Hardware_Run_Sterilize(g_care_status.process_gear);
-
+                 buzzer_sound_on();
+				gpro_t.dry_init_flag = false ;
 				fan_gear_fun(g_care_status.process_gear);
 				
 			    uvc_led_on();
@@ -385,6 +396,8 @@ void main_board_task(void)
 			break;
 
 			case PROCESS_FUNC_OFF:
+				 buzzer_sound_on();
+				 gpro_t.dry_init_flag = false ;
                 Hardware_Stop_Process_Actuators(); // 关闭除味/除螨/消毒相关外设
 			break;
 			
@@ -396,14 +409,12 @@ void main_board_task(void)
 		/* B. 并行执行干燥功能 (独立于过程型功能) */
 		if (g_care_status.dry_func_en)
 		{
-			//Hardware_Run_Dry(g_care_status.dry_gear, g_care_status.temperature);
-			//gpro_t.is_dry_active = true;
+			
 			DRY_ON();
 		}
 		else
 		{
-			//Hardware_Stop_Dry_Actuators(); // 关闭PTC加热与烘干风道
-		    //gpro_t.is_dry_active = false;
+
 			DRY_OFF();
 		}
 	}

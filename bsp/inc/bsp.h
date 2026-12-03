@@ -69,6 +69,7 @@ typedef struct MANI_PRO_T{
   uint8_t mode_counter_flag;
 
   uint8_t dc_power;
+  bool  dry_init_flag;
   //bool fun_mite_flag ;
   //bool fun_disinfect_flag;
   //bool fun_deodorize_flag; //除异味
