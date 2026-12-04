@@ -164,7 +164,8 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
         // tx_semaphore_put(&g_broadcast_sem); // 唤醒广播线程立即发一帧最新状态
         //tx_event_flags_set(&g_can_tx_event, 0x01, TX_OR); // 立刻唤醒广播线程发一帧
         //tx_event_flag_set_fun();
-        gpro_t.can_rx_data_flag = true;
+          gpro_t.can_rx_data_flag = true;
+		  gpro_t.is_can_broadcast_flag  = true;
     }
 }
 
@@ -579,10 +580,12 @@ error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
     }
 
     /* 4. 配置为标准数据帧 */
-    tx_struct.frame_type = CAN_FRAME_DATA;   // 数据帧
-
+    tx_struct.frame_type = CAN_FRAME_DATA;//CAN_FORMAT_FD;    // 开启 CAN FD 格式//CAN_FRAME_DATA;   // 数据帧
+    
     /* 5. 处理数据长度 (完美匹配官方库规范) */
 #ifdef SUPPORT_CAN_FD
+
+    #if 0
     /* 采用官方标准 DLC 长度赋值 */
     if (len <= 8)         tx_struct.data_length = len;
     else if (len <= 12)   tx_struct.data_length = 9;   // 12 字节
@@ -593,8 +596,24 @@ error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
     else if (len <= 48)   tx_struct.data_length = 14;  // 48 字节
     else                  tx_struct.data_length = 15;  // 64 字节
 
+
+    #else 
+    if (len <= 8)         tx_struct.data_length = (can_data_length_type)len;
+    else if (len <= 12)   tx_struct.data_length = CAN_DLC_BYTES_12;  // 12 字节 (对应枚举值 9)
+    else if (len <= 16)   tx_struct.data_length = CAN_DLC_BYTES_16;  // 16 字节 (对应枚举值 10)
+    else if (len <= 20)   tx_struct.data_length = CAN_DLC_BYTES_20;  // 20 字节 (对应枚举值 11)
+    else if (len <= 24)   tx_struct.data_length = CAN_DLC_BYTES_24;  // 24 字节 (对应枚举值 12)
+    else if (len <= 32)   tx_struct.data_length = CAN_DLC_BYTES_32;  // 32 字节 (对应枚举值 13)
+    else if (len <= 48)   tx_struct.data_length = CAN_DLC_BYTES_48;  // 48 字节 (对应枚举值 14)
+    else  
+
+
+
+
+	#endif 
+	
     tx_struct.fd_format = CAN_FORMAT_FD;         // 开启 CAN FD 格式
-    tx_struct.fd_rate_switch = CAN_BRS_ON;       // 开启 BRS 速率切换
+    tx_struct.fd_rate_switch = CAN_BRS_OFF; // 核心修改：改为 CAN_BRS_OFF，彻底关闭速率切换（不加速）//CAN_BRS_ON;       // 开启 BRS 速率切换
 #else
     tx_struct.data_length = (len > 8) ? 8 : len;
 #endif

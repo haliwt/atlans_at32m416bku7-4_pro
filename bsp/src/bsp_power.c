@@ -211,6 +211,17 @@ static void handler_door_detected(void)
 
 	}
 
+	if (gpro_t.uvc_led_flag ==true && gpro_t.door_closed_flag == FALSE)
+	{
+			uvc_led_on();//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
+			//NEGATIVE_ON();
+	}
+	else if (gpro_t.uvc_led_flag ==true && gpro_t.door_closed_flag == true){
+
+	       uvc_led_off();
+
+	}
+
 }
 /**
   * @brief  mainboard of function is runing .
@@ -299,11 +310,7 @@ static void care_hardware_output_update(void)
 		    PLASMA_ON();  
 			NEGATIVE_ON();  
 	    /* 消毒专属：开启 UV-C 灯具 */
-		if (gpro_t.uvc_led_flag ==true)
-		{
-			uvc_led_on();//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
-			//NEGATIVE_ON();
-		}
+	
 	}
 
 	

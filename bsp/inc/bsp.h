@@ -100,6 +100,7 @@ typedef struct MANI_PRO_T{
     //bool        is_dry_active;       /* 干燥功能是否开启 */
 	bool        send_aht30_data_flag ;
 	bool   		uvc_led_flag ;
+	bool        is_can_broadcast_flag ;
 
                  
 
