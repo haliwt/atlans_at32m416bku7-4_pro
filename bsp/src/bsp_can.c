@@ -1,6 +1,8 @@
 #include "bsp.h"
 
 can_rxbuf_type rx_message;
+  // 自定义 8 字节接收数组（正好对应 TX_2_ULONG）
+
 uint8_t rx_can_data_flag ;
 void can_rx_isr(void)
 {
@@ -17,22 +19,34 @@ void can_rx_isr(void)
         //can_message_rx(CAN1, CAN_RX_FIFO0, &rx_message); 
         can_rxbuf_read(CAN1, &rx_message);
 
-		/* 3. 过滤协议条件：必须是扩展帧，且 ID 为协议规定的 0x18000080 */
-        if ((rx_message.id_type == CAN_ID_EXTENDED) && (rx_message.id == CAN_ID_CTRL))
-        {
-            /* 
-             * 4. 关键修改：将整包结构体直接发送到 ThreadX 消息队列中！
-             * 注意：在中断服务函数（ISR）中，绝对不能阻塞等待，因此超时参数必须传 TX_NO_WAIT (0)。
+		/* 3. 过滤扩展帧、目标 ID、最小长度(8字节)及固定格式：AA 00 80 02 [xx xx xx] 55 */
+       /* 从第 3 字节 (data[2] == 0x80) 切入，并结合关键特征过滤 */
+        if ((rx_message.id_type == CAN_ID_EXTENDED) &&
+            (rx_message.id == CAN_ID_CTRL || rx_message.id == CAN_ID_CTRL_2) &&
+            (rx_message.data_length >= CAN_DLC_BYTES_8) &&
+            (rx_message.data[2] == 0x80U) &&
+            (rx_message.data[3] == 0x02U) &&
+            (rx_message.data[7] == 0x55U))
+          {
+            /*
+             * 4. 将整包发送到 ThreadX 消息队列
+             * ISR 中必须使用 TX_NO_WAIT，不可阻塞
              */
             tx_status = tx_queue_send(&can_rx_queue, &rx_message, TX_NO_WAIT);
-            rx_can_data_flag ++;
+            rx_can_data_flag++;
             if (tx_status != TX_SUCCESS)
             {
-                /* 队列满时的错误处理：可以在这里记录丢包计数器 */
+                /* 队列满时记录丢包计数 */
                 // g_can_rx_drop_count++;
             }
         }
+			
+		
 
+			  can_flag_clear(CAN1,CAN_RAFIE_INT|CAN_RFIE_INT|CAN_ROIE_INT|CAN_RIE_INT);
+		}
+}
+		
 
 
 		#if 0
@@ -58,10 +72,6 @@ void can_rx_isr(void)
 
         /* 5. 关键修正：使用官方正确的 CAN_RIF_FLAG 清除接收中断标志，防止死循环 */
         //can_flag_clear(CAN1, CAN_RIF_FLAG); //CAN_RAFIE_INT|CAN_RFIE_INT|CAN_ROIE_INT|CAN_RIE_INT
-        can_flag_clear(CAN1,CAN_RAFIE_INT|CAN_RFIE_INT|CAN_ROIE_INT|CAN_RIE_INT);
-    }
-}
-
-
+  
 
 

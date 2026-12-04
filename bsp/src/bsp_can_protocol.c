@@ -38,7 +38,7 @@ static uint8_t calculate_checksum(uint8_t *p_buf, uint8_t len)
 
 void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
 {
-    uint16_t rx_addr;
+    uint16_t rx_addr,new_seconds;
     uint8_t  cal_cs, func_code, gear_param;
     bool     is_state_changed = false; // 记录状态是否发生变化，用于决定是否提前广播
 
@@ -72,7 +72,8 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
     /* 注：门开暂停(0xFF)不属于硬件故障，协议允许在门开暂停时正常接收控制指令 */
     if (g_care_status.fault_code != FAULT_NONE)
     {
-        return;
+        buzzer_sound_on();//
+		return;
     }
 
     func_code  = p_data[4]; // 0x01:除异味, 0x02:除螨, 0x03:消毒, 0x04:干燥
@@ -92,7 +93,8 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
         case PROCESS_FUNC_MITE:      // 0x02: 除螨
         case PROCESS_FUNC_STERILIZE: // 0x03: 消毒
         {
-            if (gear_param == CARE_GEAR_0) // 关闭指令
+            buzzer_sound_on();//
+			if (gear_param == CARE_GEAR_0) // 关闭指令
             {
                 /* 只有当前正在运行的正是该功能时，才执行关闭 */
                 if (g_care_status.process_func == func_code)
@@ -106,7 +108,7 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
             }
             else // 开启或切换挡位 (1~3挡)
             {
-                uint16_t new_seconds = 0;
+                 new_seconds = 0;
                 if (gear_param == CARE_GEAR_1)      new_seconds = 30 * 60;
                 else if (gear_param == CARE_GEAR_2) new_seconds = 45 * 60;
                 else if (gear_param == CARE_GEAR_3) new_seconds = 60 * 60;
@@ -127,7 +129,8 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
         /* --- 干燥功能：独立控制，与过程型功能并行，互不覆盖 --- */
         case 0x04: // FUNC_DRY: 干燥
         {
-            if (gear_param == CARE_GEAR_0) // 关闭干燥
+             buzzer_sound_on();//
+			if (gear_param == CARE_GEAR_0) // 关闭干燥
             {
                 if (g_care_status.dry_func_en)
                 {
@@ -138,10 +141,13 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
             }
             else // 开启或切换干燥挡位 (1~3挡)
             {
-                if (!g_care_status.dry_func_en || g_care_status.dry_gear != gear_param)
+              
+
+				if (!g_care_status.dry_func_en || g_care_status.dry_gear != gear_param)
                 {
                     g_care_status.dry_func_en = true;
-                    g_care_status.dry_gear    = gear_param;
+                    g_care_status.dry_gear    = gear_param;//FAN 
+			
                     is_state_changed = true;
                 }
             }
@@ -240,8 +246,13 @@ void broadcast_thread_handler(void)
         tx_buf[11] = calculate_checksum(tx_buf, 11);
         tx_buf[12] = FRAME_TAIL; // 0x55
 
+		/* 末尾 3 字节（原 FF FF 58 位置）强制置 0 */
+        tx_buf[13] = 0x00;
+        tx_buf[14] = 0x00;
+        tx_buf[15] = 0x00;
+
         /* 发送 CAN FD 报文 */
-        AT32_CANFD_SendData(CAN_ID_BROADCAST, tx_buf, 13);
+        AT32_CANFD_SendData(CAN_ID_BROADCAST_2, tx_buf, 16);
 
         /* 恢复 500ms 周期延时 (1 Tick = 10ms) */
         tx_thread_sleep(50);

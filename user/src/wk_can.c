@@ -70,14 +70,14 @@ void wk_can1_init(void)
 
   /*set boudrate = pclk/(bittime_div *(bts1_size + bts2_size))-----------------------*/
   /* set baudrate = 180MHz / (2 * (135 + 45)) = 500kbps (采样点 75%) */
-  can_bittime_struct.bittime_div = 2,//1;
+  can_bittime_struct.bittime_div = 2;//1;
   can_bittime_struct.ac_bts1_size = 135;
   can_bittime_struct.ac_bts2_size = 45;  // 45 TQ
-  can_bittime_struct.ac_rsaw_size = 45; // SJW 同步跳转宽度
+  can_bittime_struct.ac_rsaw_size = 16;//45; // SJW 同步跳转宽度
    /* 数据段设置：与仲裁段保持一致，同为 500kbps */
   can_bittime_struct.fd_bts1_size  = 135; // 原为 27，改为 135
   can_bittime_struct.fd_bts2_size = 45;// 原为 9，改为 45
-  can_bittime_struct.fd_rsaw_size = 45; // 原为 9，改为 45
+  can_bittime_struct.fd_rsaw_size = 16,//45; // 原为 9，改为 45
   can_bittime_struct.fd_ssp_offset = 0;//28;  // 500kbps 速率较低，关闭次级采样点补偿（设为 0）
   can_bittime_set(CAN1, &can_bittime_struct);
 
@@ -90,16 +90,18 @@ void wk_can1_init(void)
   can_filter_struct.mask_para.id_type = TRUE;
   can_filter_struct.code_para.id_type = CAN_ID_EXTENDED; // ✅ 修正为扩展帧//CAN_ID_STANDARD;
   can_filter_struct.mask_para.id = 0x1FFFFFFF;      // 29位扩展ID全匹配//0x7FF;
-  can_filter_struct.code_para.id = 0x18000080;      // 与上位机发送ID一致
+  can_filter_struct.code_para.id = 0x18000050;//0x18000080;      // 与上位机发送ID一致
   can_filter_struct.mask_para.data_length = 0x0;    // 长度不卡死，方便联调//0xF;
   can_filter_struct.code_para.data_length = 0x0;
   can_filter_struct.mask_para.frame_type = TRUE;
   can_filter_struct.code_para.frame_type = CAN_FRAME_DATA;
   can_filter_struct.mask_para.recv_frame = TRUE;
   can_filter_struct.code_para.recv_frame = CAN_RECV_NORMAL;
-  can_filter_struct.mask_para.fd_format = FALSE;//TRUE;//设为FALSE可同时兼容经典CAN和CAN-FD
+
+  /* 过滤 FD 帧且要求不加速 (BRS OFF)；若需兼容经典帧或加速帧，可调整对应 mask */
+  can_filter_struct.mask_para.fd_format = TRUE;//设为FALSE可同时兼容经典CAN和CAN-FD
   can_filter_struct.code_para.fd_format = CAN_FORMAT_FD;//CAN_FORMAT_CLASSIC;
-  can_filter_struct.mask_para.fd_rate_switch = FALSE; // 兼容加速/不加速//TRUE;
+  can_filter_struct.mask_para.fd_rate_switch = TRUE;//FALSE; // 兼容加速/不加速//TRUE;
   can_filter_struct.code_para.fd_rate_switch = CAN_BRS_OFF;
   can_filter_struct.mask_para.fd_error_state = TRUE;
   can_filter_struct.code_para.fd_error_state = CAN_ESI_ACTIVE;

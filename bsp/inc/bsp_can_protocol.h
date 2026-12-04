@@ -8,6 +8,9 @@
 
 /* CAN FD ID 定义 */
 #define CAN_ID_CTRL         0x18000080  // 控制命令接收 ID (扩展帧)
+#define CAN_ID_CTRL_2         0x18000050  // 控制命令接收 ID (扩展帧)
+
+
 //#define CAN_ID_BROADCAST    0x1800000E  // 状态广播发送 ID (扩展帧)
 
 /* 帧固定字节 */
@@ -35,6 +38,7 @@
 #define FRAME_TAIL              0x55
 #define CAN_ADDR_BROADCAST      0x000E  // 状态广播接收地址
 #define CAN_ID_BROADCAST        0x18000080 // 扩展帧ID，最低字节为本机发送地址(0x80~0x8F)
+#define CAN_ID_BROADCAST_2      0x18000050
 
 /* 过程型功能枚举 (对应状态广播 Byte0 Bit0~1) */
 typedef enum {
@@ -68,7 +72,7 @@ typedef struct {
     care_gear_e    process_gear;      // 过程型功能挡位 (Bit0~1: 0~3挡)
 
     uint16_t       remain_seconds;    // 过程型功能剩余时间(秒)，大端发送，仅过程型开启时有效
-
+  
     /* --- 2. 干燥功能状态 (可与过程型功能并行) --- */
     bool           dry_func_en;       // 干燥功能开关 (Bit2: 0=关, 1=开)
     care_gear_e    dry_gear;          // 干燥功能挡位 (Bit2~3: 1~3挡，关闭时填0)

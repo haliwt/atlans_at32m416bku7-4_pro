@@ -29,14 +29,11 @@ void tmr11_irq(void)
 			  #if 1
 			/* 执行衣物护理机的秒倒计时逻辑 */
             /* 条件：过程型功能已开启 && 剩余时间>0 && 门未打开 && 无硬件故障 */
-            if((g_care_status.process_func != PROCESS_FUNC_OFF) && 
-               (g_care_status.remain_seconds > 0) && 
-               (!g_care_status.is_door_open) && 
-               (g_care_status.fault_code == FAULT_NONE))
-            {
-                g_care_status.remain_seconds--;
-                
-                /* 倒计时自然结束，按协议第5页要求触发“自动关闭完成提示” */
+           
+               if(gpro_t.door_closed_flag == false){
+                  g_care_status.remain_seconds--;
+
+			     /* 倒计时自然结束，按协议第5页要求触发“自动关闭完成提示” */
                 if(g_care_status.remain_seconds == 0)
                 {
                     /* 注意：此处不能把 process_func 设为 0！必须保留原功能码，仅将挡位设为 0 */

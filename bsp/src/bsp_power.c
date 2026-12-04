@@ -28,7 +28,7 @@ static Task_Config_t g_tasks[] = {
     {0,            461,        handler_read_aht30},
     {0,            133,        handler_ntc_adc_value},         // 10ms*100=1000ms =1s
     {0,            504,        handler_fan_adc_detected},       //500 *10ms =5000ms = 5s 
-    {0,            40,         handler_door_detected},
+    {0,            10,         handler_door_detected},
     {0,            30,         handler_mainboard_fun},             //10ms *20 = 200ms
     {0,            100,        handler_works_led_blink},           //1s blink 
  };
@@ -185,7 +185,7 @@ uint8_t door_counter;
 static void handler_door_detected(void)
 {
 
-   static uint8_t door_open_flag;
+   
 	door_counter++;
 
     /* 1. 消毒功能安全互锁：若门打开（door_closed_flag == true），UV-C 必须立即强制断电并暂停计时 */
@@ -195,16 +195,16 @@ static void handler_door_detected(void)
     {
         uvc_led_off();//gpio_bits_write(UV_C_PORT, UV_C_PIN, FALSE); /* 强制关闭 UV-C 灯具 */
                                             //door is open is "1"
-        gpro_t.is_process_paused = true;     /* 过程暂停 */
+      
 		g_care_status.fault_code = 	0xFF;
-		door_open_flag=0;
+	
 		
 		
 		return;
     }
-	else if(gpro_t.door_closed_flag == false && g_care_status.process_func == PROCESS_FUNC_STERILIZE){
-		gpro_t.is_process_paused = false; 
-		door_open_flag =0;
+	else if(gpro_t.door_closed_flag == false){
+		
+	
 		if(g_care_status.fault_code != 0x01 && g_care_status.fault_code != 0x02 && g_care_status.fault_code != 0x03){
 	        g_care_status.fault_code =	0;	
 		}
@@ -253,7 +253,7 @@ static void care_hardware_output_update(void)
 {
     counter_1++;
   /* 安全检查：如果发生 PTC 高温报警（>=98度）或风扇故障，强制关闭高危模块 */
-    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true || gpro_t.is_process_paused==true)
+    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true || gpro_t.door_closed_flag==true)
     {
         counter_2++;
         return;
@@ -278,7 +278,10 @@ static void care_hardware_output_update(void)
 
             PLASMA_OFF();  
 	        NEGATIVE_OFF();
-			uvc_led_off();
+	        if(gpro_t.uvc_led_flag == true){
+				gpro_t.uvc_led_flag = false;
+			    uvc_led_off();
+	        }
 
 		   if(g_care_status.dry_func_en  == false){
               DRY_OFF();
@@ -296,7 +299,7 @@ static void care_hardware_output_update(void)
 		    PLASMA_ON();  
 			NEGATIVE_ON();  
 	    /* 消毒专属：开启 UV-C 灯具 */
-		if (g_care_status.process_func ==PROCESS_FUNC_STERILIZE)
+		if (gpro_t.uvc_led_flag ==true)
 		{
 			uvc_led_on();//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
 			//NEGATIVE_ON();
@@ -340,23 +343,17 @@ static void care_hardware_output_update(void)
 static void care_machine_init(void)
 {
     /* 初始化结构体变量 */
-    //gpro_t.active_process_func = FUNC_NONE;
+
     g_care_status.process_func = PROCESS_FUNC_OFF;
 
-    gpro_t.is_process_paused = false;
-
-    //gpro_t.is_dry_active = true;     /* 干燥作为维持型功能，默认常驻 */
-    g_care_status.dry_func_en = true;
+   
 
     gpro_t.door_closed_flag = false ;  //door is close .
     gpro_t.fan_fault_flag = false;
     gpro_t.ptc_alarm_flag = false;
-	//gpro_t.dry_init_flag = true;
-	g_care_status.dry_gear = 0x03;
-	g_care_status.remain_seconds = 60 * 60;
+	g_care_status.dry_func_en = true;
+	g_care_status.dry_gear = 0x03; /* 干燥作为维持型功能，默认常驻 */
 	
-
-
 }
 /**
  * @brief  
@@ -374,8 +371,8 @@ void main_board_task(void)
 		//Hardware_Stop_All_Actuators();
 		uvc_led_off();
 	}
-	else
-	{
+
+	
 		/* 2. 正常无故障且关门状态：并行执行“过程型功能”与“干燥功能” */
 
 		/* A. 执行过程型功能 (除异味 / 除螨 / 消毒 三选一) */
@@ -383,7 +380,7 @@ void main_board_task(void)
 		{
 			case PROCESS_FUNC_DEODORIZE: // 0x01: 除异味
 				//Hardware_Run_Deodorize(g_care_status.process_gear);
-				 buzzer_sound_on();
+				// buzzer_sound_on();
 			
 				fan_gear_fun(g_care_status.process_gear);
 				/* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
@@ -394,7 +391,7 @@ void main_board_task(void)
 
 			case PROCESS_FUNC_MITE: 	 // 0x02: 除螨
 				//Hardware_Run_Mite(g_care_status.process_gear);
-				 buzzer_sound_on();
+				// buzzer_sound_on();
 			
 				fan_gear_fun(g_care_status.process_gear);
 			
@@ -404,17 +401,22 @@ void main_board_task(void)
 
 			case PROCESS_FUNC_STERILIZE: // 0x03: 消毒
 				//Hardware_Run_Sterilize(g_care_status.process_gear);
-                 buzzer_sound_on();
+                 gpro_t.uvc_led_flag =true;
 			
 				fan_gear_fun(g_care_status.process_gear);
-				
-			    uvc_led_on();
+				if(g_care_status.is_door_open == false){
+			       uvc_led_on();
+			    }
+				else{
+				   uvc_led_off();
+
+				}
 				PLASMA_ON();  
 				NEGATIVE_ON();
 			break;
 
 			case PROCESS_FUNC_OFF:
-				 buzzer_sound_on();
+				 //buzzer_sound_on();
 			
                 Hardware_Stop_Process_Actuators(); // 关闭除味/除螨/消毒相关外设
 			break;
@@ -436,7 +438,7 @@ void main_board_task(void)
             g_care_status.dry_gear = GEAR_0;
 			DRY_OFF();
 		}
-	}
+	
 
 	
 	
