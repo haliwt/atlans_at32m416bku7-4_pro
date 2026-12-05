@@ -6,8 +6,7 @@ _main_pro_t  gpro_t ;
 //static void care_machine_init(void);
 void bsp_init(void)
 {
- 
-
+    CycleTimer_Init();
 }
 
 

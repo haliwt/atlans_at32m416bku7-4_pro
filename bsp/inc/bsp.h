@@ -32,6 +32,8 @@
 #include "bsp_mites.h"
 #include "bsp_can_protocol.h"
 #include "bsp_power.h"
+#include "bsp_app_power.h"
+#include "bsp_cycle_time.h"
 #include "bsp_led.h"
 #include "bsp_light.h"
 #include "bsp_ntc.h"
@@ -63,7 +65,7 @@ typedef enum {
 
 typedef struct MANI_PRO_T{
 
-  uint8_t timr11_counter ;
+
 
   bool power_on_flag;
   uint8_t mode_counter_flag;

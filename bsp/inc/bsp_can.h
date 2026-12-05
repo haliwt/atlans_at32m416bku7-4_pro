@@ -9,6 +9,7 @@
 void can_rx_isr(void);
 
 
+confirm_state AT32M416_CAN1_BusOff_CheckAndRecover(void);
 
 
 

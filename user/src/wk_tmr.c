@@ -230,7 +230,7 @@ void wk_tmr11_init(void)
 	 tmr_clock_source_div_set(TMR11, TMR_CLOCK_DIV1);
 	 tmr_repetition_counter_set(TMR11, 0);
 	 tmr_period_buffer_enable(TMR11, FALSE);
-	 tmr_base_init(TMR11, 9999, 179);
+	 tmr_base_init(TMR11, 9999, 179);//F1 = 1(1+179)= 1MHz, F = f1/(9999+1)= 0.0001MHz,T = 1/F =10000us = 10ms
 
 	 /* 2. 必须使能 TMR11 溢出中断源（核心遗漏点） */
       tmr_interrupt_enable(TMR11, TMR_OVF_INT, TRUE);

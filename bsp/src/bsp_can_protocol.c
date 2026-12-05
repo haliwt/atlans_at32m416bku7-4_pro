@@ -39,11 +39,12 @@ static uint8_t calculate_checksum(uint8_t *p_buf, uint8_t len)
 void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
 {
     uint16_t rx_addr,new_seconds;
-    uint8_t  cal_cs, func_code, gear_param;
+    uint8_t  cal_cs,func_code,gear_param;
     bool     is_state_changed = false; // 记录状态是否发生变化，用于决定是否提前广播
+    
 
     /* 1. 基础长度与帧头帧尾校验 */
-    if (len < 8 || p_data[0] != FRAME_HEADER || p_data[7] != FRAME_TAIL)
+    if(len < 8 || p_data[0] != FRAME_HEADER || p_data[7] != FRAME_TAIL)
     {
         return; 
     }
@@ -261,199 +262,8 @@ void broadcast_thread_handler(void)
 }
 
 
-/**
-  * @brief  ThreadX 500ms 周期状态广播发送线程
-  * @param  thread_input: 线程输入参数
-  * @retval 无
-**/
 
 
-
-#if 0
-/**
-  * @brief  雅特力 AT32M416 业务级 CAN FD 报文发送函数（基于 2025 官方固件库）
-  * @param  id:     发送的 CAN ID (11位标准ID 或 29位扩展ID)
-  * @param  p_data: 指向待发送数据的指针
-  * @param  len:    发送数据字节长度 (数据流长度，如广播包传 13)
-  * @retval error_status: 返回 SUCCESS (0) 发送成功, 或 ERROR (1) 发送失败/总线满
-  */
-#if 0
-error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
-{
-    /* --- ARMCC V5 铁律：所有局部变量必须定义在函数体最顶部 --- */
-    can_txbuf_type tx_struct;
-    error_status status;
-    uint32_t timeout_counter;
-
-    /* 1. 基础指针非空及长度合法性校验 */
-    if ((p_data == NULL) || (len == 0))
-    {
-        return ERROR;
-    }
-
-    /* 2. 结构体初始化，清除栈内存随机值 */
-    tx_struct.id = id;
-    tx_struct.data = p_data;        // 官方数组成员名确认为 'data' (对应源码中的 rp = can_txbuf_struct->data)
-    tx_struct.tx_timestamp = 0;
-    tx_struct.handle = 0;
-
-    /* 3. 自动根据 ID 大小选择帧格式 */
-    if (id > 0x7FF)
-    {
-        tx_struct.id_type = CAN_ID_EXTENDED;  // 29位扩展帧
-    }
-    else
-    {
-        tx_struct.id_type = CAN_ID_STANDARD;  // 11位标准帧
-    }
-
-    /* 4. 配置为标准数据帧 */
-    tx_struct.frame_type = CAN_FRAME_DATA;   // 数据帧
-
-    /* 5. 处理数据长度 (完美匹配官方库规范) */
-#ifdef SUPPORT_CAN_FD
-    /* 针对 CAN FD：如果你传入的 len 是 13，需要对应到硬件的 dlc 编码（13字节需要向上对齐到16字节的DLC，即 0x0A） */
-    /* 这里的 data_length 对应官方驱动代码中 tbfmt_bit.dlc 的赋值 */
-    if (len <= 8)  tx_struct.data_length = len;
-    else if (len <= 12) tx_struct.data_length = 9;   // DLC = 9  -> 12 字节
-    else if (len <= 16) tx_struct.data_length = 10;  // DLC = 10 -> 16 字节（你传入13字节，硬件按16字节FD包发出）
-    else if (len <= 20) tx_struct.data_length = 11;  // DLC = 11 -> 20 字节
-    else if (len <= 24) tx_struct.data_length = 12;  // DLC = 12 -> 24 字节
-    else if (len <= 32) tx_struct.data_length = 13;  // DLC = 13 -> 32 字节
-    else if (len <= 48) tx_struct.data_length = 14;  // DLC = 14 -> 48 字节
-    else tx_struct.data_length = 15;                 // DLC = 15 -> 64 字节
-
-    tx_struct.fd_format = TRUE;              // 对应官方 tbfmt_bit.fdf
-    tx_struct.fd_rate_switch = TRUE;         // 对应官方 tbfmt_bit.brs，开启波特率切换提升速率
-#else
-    /* 传统 CAN 模式 */
-    tx_struct.data_length = (len > 8) ? 8 : len;
-#endif
-
-    /* 6. 第一步：调用官方底层将数据装填进最高优先级硬件缓冲区 (PTB) */
-    status = can_txbuf_write(CAN1, CAN_TXBUF_PTB, &tx_struct);
-    if (status == ERROR)
-    {
-        /* 硬件 PTB 缓冲区可能被上一次未发送完的报文锁死，返回错误让上层重新调度 */
-        return ERROR; 
-    }
-
-    /* 7. 第二步：调用官方底层触发发送指令（临门一脚） */
-    status = can_txbuf_transmit(CAN1, CAN_TRANSMIT_PTB);
-    if (status == ERROR)
-    {
-        return ERROR;
-    }
-
-    /* 8. 闭环防爆舱设计：等待发送结束（防止大吞吐量连续调用顶爆缓冲区） */
-    timeout_counter = 0;
-    /* 监控硬件寄存器中的 TPE (Primary Transmit Blocked/Busy) 状态 */
-    while (CAN1->ctrlstat_bit.tpe == TRUE)
-    {
-        timeout_counter++;
-        /* 设定安全超时计数。500ms 周期任务绝不能卡死在死循环中 */
-        if (timeout_counter > 60000) 
-        {
-            return ERROR; // 发送超时，总线可能断开或无终端电阻，退出防止看门狗复位
-        }
-    }
-
-    return SUCCESS; // 成功发送
-}
-
-#else 
-/**
- * @brief  雅特力 AT32M416 业务级 CAN FD 报文发送函数（修正版）
- * @param  id:       发送的 CAN ID (11位标准ID 或 29位扩展ID)
- * @param  p_data:   指向待发送数据的指针
- * @param  len:      发送数据字节长度 (数据流长度，如广播包传 13)
- * @retval error_status: 返回 SUCCESS (0) 发送成功, 或 ERROR (1) 发送失败/总线忙
- */
-error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
-{
-    can_txbuf_type tx_struct;
-    error_status status;
-    uint32_t timeout_counter;
-
-    /* 1. 基础指针非空及长度合法性校验 */
-    if ((p_data == NULL) || (len == 0))
-    {
-        return ERROR;
-    }
-
-    /* 2. 结构体初始化，清除栈内存随机值 */
-    tx_struct.id = id;
-    tx_struct.data = p_data;
-    tx_struct.tx_timestamp = 0;
-    tx_struct.handle = 0;
-
-    /* 3. 自动根据 ID 大小选择帧格式 */
-    if (id > 0x7FF)
-    {
-        tx_struct.id_type = CAN_ID_EXTENDED;  // 29位扩展帧
-    }
-    else
-    {
-        tx_struct.id_type = CAN_ID_STANDARD;  // 11位标准帧
-    }
-
-    /* 4. 配置为标准数据帧 */
-    tx_struct.frame_type =  CAN_FRAME_DATA;   // 数据帧
-
-    /* 5. 处理数据长度 (完美匹配官方库规范) */
-#ifdef SUPPORT_CAN_FD
-    if (len <= 8)         tx_struct.data_length = len;
-    else if (len <= 12)   tx_struct.data_length = 9;   // 12 字节
-    else if (len <= 16)   tx_struct.data_length = 10;  // 16 字节
-    else if (len <= 20)   tx_struct.data_length = 11;  // 20 字节
-    else if (len <= 24)   tx_struct.data_length = 12;  // 24 字节
-    else if (len <= 32)   tx_struct.data_length = 13;  // 32 字节
-    else if (len <= 48)   tx_struct.data_length = 14;  // 48 字节
-    else                  tx_struct.data_length = 15;  // 64 字节
-
-    tx_struct.fd_format = TRUE;                 // 开启 CAN FD 格式
-    tx_struct.fd_rate_switch = TRUE;            // 开启 BRS 速率切换
-#else
-    tx_struct.data_length = (len > 8) ? 8 : len;
-#endif
-
-    /* 6. 第一步：调用官方底层将数据装填进最高优先级硬件缓冲区 (PTB) */
-    status = can_txbuf_write(CAN1, CAN_TXBUF_PTB, &tx_struct);
-    if (status == ERROR)
-    {
-        return ERROR; 
-    }
-
-    /* 7. 第二步：调用官方底层触发发送指令 */
-    status = can_txbuf_transmit(CAN1, CAN_TRANSMIT_PTB);
-    if (status == ERROR)
-    {
-        return ERROR;
-    }
-
-    /* 8. 闭环防爆舱设计：使用官方标准 API 等待发送结束标志 (TPIF) */
-    timeout_counter = 0;
-    while (can_flag_get(CAN1, CAN_TPIF_FLAG) != SET)
-    {
-        timeout_counter++;
-        if (timeout_counter > 60000)  
-        {
-            return ERROR; // 发送超时，可能总线断开或无响应
-        }
-    }
-    
-    /* 清除发送完成标志，为下一次发送做准备 */
-    can_flag_clear(CAN1, CAN_TPIF_FLAG);
-
-    return SUCCESS; 
-}
-
-
-
-
-#endif 
-
-#endif 
 
 /**
  * @brief  雅特力 AT32M416 业务级 CAN FD 报文发送函数（高可靠无 Bug 版）
@@ -462,88 +272,7 @@ error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
  * @param  len:      发送数据字节长度 (数据流长度，如广播包传 13)
  * @retval error_status: 返回 SUCCESS (0) 发送成功, 或 ERROR (1) 发送失败/总线忙
  */
- #if 0
-error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
-{
-    /* --- ARMCC V5 铁律：所有局部变量必须定义在函数体最顶部 --- */
-    can_txbuf_type tx_struct;
-    error_status status;
-    uint32_t timeout_counter;
 
-    /* 1. 基础指针非空及长度合法性校验 */
-    if ((p_data == NULL) || (len == 0))
-    {
-        return ERROR;
-    }
-
-    /* 2. 结构体初始化，清除栈内存随机值 */
-    tx_struct.id = id;
-    tx_struct.data = p_data;
-    tx_struct.tx_timestamp = 0;
-    tx_struct.handle = 0;
-
-    /* 3. 自动根据 ID 大小选择帧格式 */
-    if (id > 0x7FF)
-    {
-        tx_struct.id_type = CAN_ID_EXTENDED;  // 29位扩展帧
-    }
-    else
-    {
-        tx_struct.id_type = CAN_ID_STANDARD;  // 11位标准帧
-    }
-
-    /* 4. 配置为标准数据帧 */
-    tx_struct.frame_type = CAN_FRAME_DATA;   // 数据帧
-
-    /* 5. 处理数据长度 (完美匹配官方库规范) */
-#ifdef SUPPORT_CAN_FD
-    if (len <= 8)         tx_struct.data_length = len;
-    else if (len <= 12)   tx_struct.data_length = 9;   // 12 字节
-    else if (len <= 16)   tx_struct.data_length = 10;  // 16 字节 (13字节广播包会自动落入此区间)
-    else if (len <= 20)   tx_struct.data_length = 11;  // 20 字节
-    else if (len <= 24)   tx_struct.data_length = 12;  // 24 字节
-    else if (len <= 32)   tx_struct.data_length = 13;  // 32 字节
-    else if (len <= 48)   tx_struct.data_length = 14;  // 48 字节
-    else                  tx_struct.data_length = 15;  // 64 字节
-
-    /* ⚠️ 修正：此处必须使用官方库标准定义的专用宏，否则会引发类型或值匹配警告 */
-    tx_struct.fd_format = CAN_FORMAT_FD;         // 开启 CAN FD 格式
-    tx_struct.fd_rate_switch = CAN_BRS_ON;       // 开启 BRS 速率切换
-#else
-    tx_struct.data_length = (len > 8) ? 8 : len;
-#endif
-
-    /* 6. 第一步：调用官方底层将数据装填进最高优先级硬件缓冲区 (PTB) */
-    status = can_txbuf_write(CAN1, CAN_TXBUF_PTB, &tx_struct);
-    if (status == ERROR)
-    {
-        return ERROR; 
-    }
-
-    /* 7. 第二步：调用官方底层触发发送指令 */
-    status = can_txbuf_transmit(CAN1, CAN_TRANSMIT_PTB);
-    if (status == ERROR)
-    {
-        return ERROR;
-    }
-
-    /* 8. 闭环防爆舱设计：使用官方标准 API 等待发送结束标志 (TPIF) */
-    timeout_counter = 0;
-    while (can_flag_get(CAN1, CAN_TPIF_FLAG) != SET)
-    {
-        timeout_counter++;
-        if (timeout_counter > 60000)  
-        {
-            return ERROR; // 发送超时，可能总线断开或无响应
-        }
-    }
-    
-    /* 清除发送完成标志，为下一次发送做准备 */
-    can_flag_clear(CAN1, CAN_TPIF_FLAG);
-
-    return SUCCESS; 
-}
-#else 
 error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
 {
     /* --- ARMCC V5 铁律：所有局部变量必须定义在函数体最顶部 --- */
@@ -605,7 +334,7 @@ error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
     else if (len <= 24)   tx_struct.data_length = CAN_DLC_BYTES_24;  // 24 字节 (对应枚举值 12)
     else if (len <= 32)   tx_struct.data_length = CAN_DLC_BYTES_32;  // 32 字节 (对应枚举值 13)
     else if (len <= 48)   tx_struct.data_length = CAN_DLC_BYTES_48;  // 48 字节 (对应枚举值 14)
-    else  
+    else                  tx_struct.data_length = CAN_DLC_BYTES_64;  // 64 字节 (对应枚举值 15)
 
 
 
@@ -653,5 +382,4 @@ error_status AT32_CANFD_SendData(uint32_t id, uint8_t *p_data, uint8_t len)
 
 
 
-#endif 
 

@@ -42,7 +42,7 @@ static void care_machine_init(void);
 
 static void power_on_cycle_handler(void);
 
-static void fan_gear_fun(care_gear_e gear_level);
+
 
 static Hardware_Stop_Process_Actuators(void);// 关闭除味/除螨/消毒相关外设
 
@@ -129,10 +129,7 @@ static void handler_ntc_adc_value(void)
   * @param
   * @intverl
 **/
-static void handler_works_hours(void)
-{
 
-}
 /**
   * @brief  fan run is ok
   * @note  
@@ -243,9 +240,25 @@ static void handler_mainboard_fun(void)
 static void handler_works_led_blink(void)
 {
 	LED_POWER_TOGGLE();
-	//led_1_blink_1s();
+	
 
 }
+
+/**
+  * @brief 
+  * @note  
+  * @param
+  * @intverl
+**/
+static void handler_works_hours(void)
+{
+	
+
+	CycleTimer_GetRemainingMs(&cycle_timer_t);
+
+
+}
+
 /************************************************************************
  *
  * Function Name: LED_Power_Breathing(void)
@@ -274,8 +287,13 @@ static void care_hardware_output_update(void)
 
 	if(g_care_status.dry_func_en == true){//(gpro_t.is_dry_active){ 
 	    fan_speed_2++;
-        DRY_ON();
-	    fan_gear_fun(g_care_status.dry_gear);
+       
+	    if(cycle_timer_t.wr_rest_ten_minutes_flag == false){
+			DRY_ON();
+			fan_gear_fun(g_care_status.dry_gear);
+		  
+
+	    }
 	   // if(gpro_t.process_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
 
 	}
@@ -456,7 +474,7 @@ void main_board_task(void)
  * @input 
  * @retval 
  */
-static void fan_gear_fun(care_gear_e gear_level)
+void fan_gear_fun(care_gear_e gear_level)
 {
      	switch (gear_level)
 		{

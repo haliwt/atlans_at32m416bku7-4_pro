@@ -2,10 +2,10 @@
 
 /**
   * @brief	TMR1 触发/霍尔 与 TMR11 共享中断服务函数
-  * @param	无
+  * @param	 tmr11 is timer 10ms .
   * @retval 无
   */
-uint16_t time_counter;
+
 void tmr11_irq(void)
 {
 
@@ -17,14 +17,15 @@ void tmr11_irq(void)
 		  /* ==================== 10ms 用户业务逻辑代码 ==================== */
 		  
 		  // 静态变量计数，每进 100 次代表过去了 1 秒 (10ms * 100 = 1000ms)
-		  static uint16_t timer_10ms_cnt = 0; 
+		 // volatile static uint8_t timer_10ms_cnt = 0,tmr_one_min; 
 		  
-		  timer_10ms_cnt++;
-		  if(timer_10ms_cnt >= 100)
+		  cycle_timer_t.timer_10ms_cnt++;
+		  if(cycle_timer_t.timer_10ms_cnt > 99)//10ms * 100 = 1000ms = 1s.
 		  {
-			  timer_10ms_cnt = 0; // 1秒时间到，清零计数器
-			  time_counter ++;
-			  gpro_t.timr11_counter ++ ;
+			 cycle_timer_t.timer_10ms_cnt = 0; // 1秒时间到，清零计数器
+		     CycleTimer_Process();
+				   
+			  
 			  /* 执行衣物护理机的秒倒计时逻辑 */
 			  #if 1
 			/* 执行衣物护理机的秒倒计时逻辑 */

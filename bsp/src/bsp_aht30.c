@@ -21,7 +21,7 @@ static void delay_ms(uint32_t ms)
         delay_us(1000);
     }
 }
-
+#if 0
 /* 配置 SDA 引脚为输出模式 */
 static void SDA_OUT_MODE(void)
 {
@@ -45,7 +45,7 @@ static void SDA_IN_MODE(void)
     gpio_init_struct.gpio_pull = GPIO_PULL_UP;
     gpio_init(I2C_SDA_GPIO_PORT, &gpio_init_struct);
 }
-
+#endif 
 /* SCL 和 SDA 基础控制宏 */
 #define SCL_HIGH()  gpio_bits_set(I2C_SCL_GPIO_PORT, I2C_SCL_GPIO_PIN)
 #define SCL_LOW()   gpio_bits_reset(I2C_SCL_GPIO_PORT, I2C_SCL_GPIO_PIN)
@@ -203,7 +203,7 @@ uint8_t AHT30_Read_Data(int16_t *temperature, int16_t *humidity)
 {
     uint32_t raw_humidity;
 	uint32_t raw_temperature ;
-	uint8_t crc_val;
+	
 	int16_t temp_value, hum_value;
 	//uint8_t data[7];
 

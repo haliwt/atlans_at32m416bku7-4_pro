@@ -10,6 +10,9 @@ void power_main_power_handler(void);
 
 void main_board_task(void);
 
+void fan_gear_fun(care_gear_e gear_level);
+
+
 #endif 
 
 
