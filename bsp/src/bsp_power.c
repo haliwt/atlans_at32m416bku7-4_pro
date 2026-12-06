@@ -277,7 +277,7 @@ static void care_hardware_output_update(void)
 {
     counter_1++;
   /* 安全检查：如果发生 PTC 高温报警（>=98度）或风扇故障，强制关闭高危模块 */
-    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true || gpro_t.door_closed_flag==true)
+    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true)
     {
         counter_2++;
         return;
@@ -300,6 +300,12 @@ static void care_hardware_output_update(void)
 	else if(g_care_status.dry_func_en == false){//if(gpro_t.is_dry_active == false){
           DRY_OFF();
     }
+
+	if(gpro_t.door_closed_flag==true){
+
+          return ;
+
+	}
 
 	if(g_care_status.process_gear == CARE_GEAR_0 &&  g_care_status.auto_finish_flag == true){
 		
