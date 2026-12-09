@@ -37,6 +37,7 @@
 #include "bsp_led.h"
 #include "bsp_light.h"
 #include "bsp_ntc.h"
+#include "bsp_version.h"
 
 
 #include "bsp_threadx.h"
@@ -80,6 +81,7 @@ typedef struct MANI_PRO_T{
   uint16_t ptc_voltage_mv;    /* PTC 检测 ADC 电压值 */
   uint16_t fan_voltage_mv;    /* 风扇检测 ADC 电压值 */
   uint16_t light_voltage_mv;  /* 光线检测 ADC 电压值 */
+  uint16_t fan_ptc_voltage_mv;	  /* PTC 风扇检测 ADC 电压值 */
 
   /* --- 新增：状态与报警标志位 --- */
  // uint8_t  fan_fault_flag;    /* 风扇故障标志位 (0: 正常, 1: 故障/未连接 < 1V) */
@@ -88,6 +90,7 @@ typedef struct MANI_PRO_T{
 
   /* 状态与报警标志位 */
     bool     fan_fault_flag;    /* 风扇故障标志位 (开机/运行中检测 < 1V) */
+    bool     fan_ptc_fault_flag;    /* 风扇故障标志位 (开机/运行中检测 < 1V) */
     bool     ptc_alarm_flag;    /* PTC 高温报警标志位 (>= 98度) */
     bool     door_closed_flag;  /* 门状态标志位 (true: 门已关闭, false: 门已打开) */
 	bool     can_rx_data_flag;

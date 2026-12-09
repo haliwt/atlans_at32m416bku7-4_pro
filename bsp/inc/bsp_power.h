@@ -12,6 +12,8 @@ void main_board_task(void);
 
 void fan_gear_fun(care_gear_e gear_level);
 
+void fan_ptc_gear_fun(care_gear_e gear_level);
+
 
 #endif 
 

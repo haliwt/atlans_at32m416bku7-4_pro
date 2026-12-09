@@ -26,7 +26,7 @@ extern "C" {
 
 /* private includes -------------------------------------------------------------*/
 /* add user code begin private includes */
-
+//#define OLDER_PCB 0
 /* add user code end private includes */
 
 /* exported types -------------------------------------------------------------*/
@@ -43,9 +43,27 @@ extern "C" {
 /* add user code begin exported macro */
 
 /* add user code end exported macro */
+/* 1. 在文件顶部或外部声明你的 DMA 接收变量（务必加 volatile） */
+/* 2. 修改 Work Bench 生成的宏定义 */
+
+extern volatile uint16_t g_adc2_dma_buf[4];
+
+/* 绑定缓冲区地址与 4 个通道长度 */
+
+#define DMA1_CHANNEL1_MEMORY_BASE_ADDR   ((uint32_t)g_adc2_dma_buf)
+#define DMA1_CHANNEL1_BUFFER_SIZE        (4)
+
 
 /* add user code begin dma define */
 /* user can only modify the dma define value */
+//#define DMA1_CHANNEL1_BUFFER_SIZE   0
+//#define DMA1_CHANNEL1_MEMORY_BASE_ADDR   0
+//#define DMA1_CHANNEL1_PERIPHERAL_BASE_ADDR  0
+
+#define DMA1_CHANNEL2_BUFFER_SIZE   0
+#define DMA1_CHANNEL2_MEMORY_BASE_ADDR   0
+
+
 //#define DMA1_CHANNEL1_BUFFER_SIZE   0
 //#define DMA1_CHANNEL1_MEMORY_BASE_ADDR   0
 //#define DMA1_CHANNEL1_PERIPHERAL_BASE_ADDR  0

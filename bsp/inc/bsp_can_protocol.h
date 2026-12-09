@@ -77,6 +77,8 @@ typedef struct {
     bool           dry_func_en;       // 干燥功能开关 (Bit2: 0=关, 1=开)
     care_gear_e    dry_gear;          // 干燥功能挡位 (Bit2~3: 1~3挡，关闭时填0)
 
+	uint16_t       dry_remain_seconds; // 过程型功能剩余时间(秒)，大端发送，仅过程型开启时有效
+
     /* --- 3. 环境传感器状态 --- */
     uint8_t        temperature;       // 当前温度 (℃)
     uint8_t        humidity;          // 当前湿度 (%RH，协议预留)

@@ -131,9 +131,9 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
         case 0x04: // FUNC_DRY: 干燥
         {
              buzzer_sound_on();//
-			if (gear_param == CARE_GEAR_0) // 关闭干燥
+			if(gear_param == CARE_GEAR_0) // 关闭干燥
             {
-                if (g_care_status.dry_func_en)
+                if(g_care_status.dry_func_en)
                 {
                     g_care_status.dry_func_en = false;
                     g_care_status.dry_gear    = CARE_GEAR_0;
@@ -142,15 +142,22 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
             }
             else // 开启或切换干燥挡位 (1~3挡)
             {
-              
+
+			   	new_seconds = 0;
+                if (gear_param == CARE_GEAR_1)      new_seconds = 30 * 60;
+                else if (gear_param == CARE_GEAR_2) new_seconds = 45 * 60;
+                else if (gear_param == CARE_GEAR_3) new_seconds = 60 * 60;
 
 				if (!g_care_status.dry_func_en || g_care_status.dry_gear != gear_param)
                 {
                     g_care_status.dry_func_en = true;
-                    g_care_status.dry_gear    = gear_param;//FAN 
+                    g_care_status.dry_gear    = gear_param;//FAN PTC SPECIAL 
+                    g_care_status.dry_remain_seconds   = new_seconds;
+				
 			
                     is_state_changed = true;
                 }
+				
             }
             break;
         }

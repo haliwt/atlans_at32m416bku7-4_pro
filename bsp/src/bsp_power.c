@@ -18,6 +18,7 @@ static void handler_fan_adc_detected(void);
 static void handler_door_detected(void);
 static void handler_mainboard_fun(void);
 static void handler_works_led_blink(void);
+static void handler_fan_ptc_detected(void);
 
 
 // 2. 任务注册表：将标志位地址与函数关联
@@ -31,6 +32,7 @@ static Task_Config_t g_tasks[] = {
     {0,            10,         handler_door_detected},
     {0,            30,         handler_mainboard_fun},             //10ms *20 = 200ms
     {0,            100,        handler_works_led_blink},           //1s blink 
+    {0,			   408,		   handler_fan_ptc_detected}
  };
 
 
@@ -160,18 +162,31 @@ static void handler_read_aht30(void)
   * @param
   * @intverl
 **/
-
 static void handler_fan_adc_detected(void)
 {
 
     if(gpro_t.fan_fault_flag== true){
 
-	    DRY_OFF();
+	    uvc_led_off();
+		PLASMA_OFF();
+	    NEGATIVE_OFF();
         fan_fault_sound();
         return ;
 	}
 	fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
 }
+
+static void handler_fan_ptc_detected(void)
+{
+	if(gpro_t.fan_ptc_fault_flag== true){
+	
+		   DRY_OFF();
+		   fan_fault_sound();
+		   return ;
+	}
+	fan_ptc_presence_monitor_handler(&gpro_t.fan_ptc_voltage_mv,&gpro_t.fan_ptc_fault_flag);
+}
+
 /**
   * @brief  fan run is ok
   * @note  
@@ -210,7 +225,8 @@ static void handler_door_detected(void)
 
 	if (gpro_t.uvc_led_flag ==true && gpro_t.door_closed_flag == FALSE)
 	{
-			uvc_led_on();//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
+			uvc_led_on();
+			//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
 			//NEGATIVE_ON();
 	}
 	else if (gpro_t.uvc_led_flag ==true && gpro_t.door_closed_flag == true){
@@ -252,26 +268,16 @@ static void handler_works_led_blink(void)
 **/
 static void handler_works_hours(void)
 {
-	
-
 	CycleTimer_GetRemainingMs(&cycle_timer_t);
-
-
 }
-
 /************************************************************************
  *
- * Function Name: LED_Power_Breathing(void)
- * 功能:
+ * Function Name: static void care_hardware_output_update(void)
+ * 功能: 内部执行模块输出控制（根据当前状态驱动硬件：风扇、等离子、UV-C、PTC）
  * 参数:无
  * 返回值:无
  *
  ************************************************************************/
-
-/**
- * @brief  内部执行模块输出控制（根据当前状态驱动硬件：风扇、等离子、UV-C、PTC）
- */
-
 uint8_t fan_speed_2,counter_1,counter_2;
 static void care_hardware_output_update(void)
 {
@@ -289,16 +295,19 @@ static void care_hardware_output_update(void)
 	    fan_speed_2++;
        
 	    if(cycle_timer_t.wr_rest_ten_minutes_flag == false){
+			
 			DRY_ON();
-			fan_gear_fun(g_care_status.dry_gear);
-		  
-
-	    }
-	   // if(gpro_t.process_gear == GEAR_2) fan_set_gear(2); /* 中档 50% 占空比 */
+			fan_ptc_gear_fun(g_care_status.dry_gear);
+		}
+	    else{
+		    DRY_ON();
+			fan_ptc_stop();//fan_ptc_gear_fun(g_care_status.dry_gear);
+         }
 
 	}
 	else if(g_care_status.dry_func_en == false){//if(gpro_t.is_dry_active == false){
-          DRY_OFF();
+           DRY_OFF();
+		   fan_ptc_stop();//WT.EDIT 2026-12-09
     }
 
 	if(gpro_t.door_closed_flag==true){
@@ -313,14 +322,12 @@ static void care_hardware_output_update(void)
 
             PLASMA_OFF();  
 	        NEGATIVE_OFF();
-	        if(gpro_t.uvc_led_flag == true){
-				gpro_t.uvc_led_flag = false;
-			    uvc_led_off();
-	        }
+	    
+			uvc_led_off();
 
 		   if(g_care_status.dry_func_en  == false){
               DRY_OFF();
-		      fan_set_gear(0);
+		      fan_ptc_set_gear(0);
 		   }
 		   return ;
 	}
@@ -333,13 +340,11 @@ static void care_hardware_output_update(void)
 	
 		    PLASMA_ON();  
 			NEGATIVE_ON();  
-	    /* 消毒专属：开启 UV-C 灯具 */
+	        /* 消毒专属：开启 UV-C 灯具 */
 	
 	}
 
-	
-
-		/* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
+	    /* 共用风扇档位策略：根据档位设置风扇 PWM 占空比 */
 		switch (g_care_status.process_gear)
 		{
 
@@ -377,12 +382,11 @@ static void care_machine_init(void)
 
     g_care_status.process_func = PROCESS_FUNC_OFF;
 
-   
-
     gpro_t.door_closed_flag = false ;  //door is close .
     gpro_t.fan_fault_flag = false;
     gpro_t.ptc_alarm_flag = false;
 	g_care_status.dry_func_en = true;
+	g_care_status.dry_remain_seconds = 0xFE;
 	g_care_status.dry_gear = 0x03; /* 干燥作为维持型功能，默认常驻 */
 	
 }
@@ -462,6 +466,7 @@ void main_board_task(void)
 		{
 			//g_care_status.process_dry_gear = 
 			DRY_ON();
+			fan_ptc_gear_fun(g_care_status.dry_gear);
 			
 		}
 		else
@@ -499,6 +504,38 @@ void fan_gear_fun(care_gear_e gear_level)
 			
 			case GEAR_3:
 				fan_set_gear(3);  /* 高档 100% 占空比 */
+			break;
+		}
+
+
+}
+
+/**
+ * @brief  single for ptc fan of level
+ * @param
+ * @input 
+ * @retval 
+ */
+
+void fan_ptc_gear_fun(care_gear_e gear_level)
+{
+     	switch (gear_level)
+		{
+
+			case GEAR_0:
+              //   fan_set_gear(0);
+			break;
+
+	        case GEAR_1:
+				fan_ptc_set_gear(1);/* 低档 30% 占空比 */
+			break;
+			
+			case GEAR_2:
+				fan_ptc_set_gear(2); /* 中档 50% 占空比 */
+			break;
+			
+			case GEAR_3:
+				fan_ptc_set_gear(3);  /* 高档 100% 占空比 */
 			break;
 		}
 

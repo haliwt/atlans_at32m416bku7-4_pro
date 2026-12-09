@@ -46,6 +46,16 @@ void tmr11_irq(void)
                 }
             
              }
+
+			 if(g_care_status.dry_remain_seconds != 0xFE){
+
+                  g_care_status.dry_remain_seconds --;
+				  if(g_care_status.dry_remain_seconds==0){
+                      g_care_status.dry_gear = CARE_GEAR_0; 
+                      
+				  }
+
+			 }
 			 #endif 
 		  }
 	

@@ -7,6 +7,8 @@
   *
   * Copyright (c) 2025, Artery Technology, All rights reserved.
   * SPDX-License-Identifier: BSD-3-Clause
+  * DATA:2026-12-09  Atlans main board PCB V02
+  *                  1.add a fan    2. add 2.4GHz remote 
   *
   **************************************************************************
   */
@@ -20,6 +22,7 @@
 #include "wk_usart.h"
 #include "wk_wdt.h"
 #include "wk_gpio.h"
+#include "wk_spi.h"
 #include "wk_system.h"
 
 /* private includes ----------------------------------------------------------*/
@@ -124,6 +127,20 @@ int main(void)
 
   /* init tmr11 function. */
   wk_tmr11_init();
+
+   /* init dma1 channel1 */
+  wk_dma1_channel1_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL1, 
+                        (uint32_t)&ADC2->odt, 
+                        DMA1_CHANNEL1_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL1_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL1, TRUE);
+
+  /* init spi1 function. */
+  wk_spi1_init();
 
   /* add user code begin 2 */
    bsp_init();

@@ -54,6 +54,7 @@ typedef enum {
  * @param  *p_alarm_state: 输出当前报警状态标志位
  * @retval 0: 成功, -1: ADC采样超时/异常
  */
+ #if OLDER_PCB
 int8_t ptc_temperature_monitor_handler(uint16_t *current_temp_mv, bool *p_alarm_state)
 {
     /* 步骤 1：独立调用底层 ADC 采样函数，获取 PTC 电压（带超时保护） */
@@ -79,4 +80,34 @@ int8_t ptc_temperature_monitor_handler(uint16_t *current_temp_mv, bool *p_alarm_
     return 0;
 }
 
+#else 
+int8_t ptc_temperature_monitor_handler(uint16_t *current_temp_mv, bool *p_alarm_state)
+{
+    /* 步骤 1：独立调用底层 ADC 采样函数，获取 PTC 电压（带超时保护） */
+    if(get_adc2_channel_voltage_mv(ADC2_CH_PTC,current_temp_mv) != 0)
+    {
+        *p_alarm_state = ALARM_STATE_NORMAL;
+        return -1; // ADC 采样超时或硬件异常
+    }
 
+    /* 步骤 2：独立执行高温报警判定逻辑 */
+    if (*current_temp_mv < PTC_OVER_TEMP_THRESHOLD_MV)
+    {
+        *p_alarm_state = ALARM_STATE_OVER_TEMP;
+        
+        /* 触发高温保护动作（如关闭 UV-C LED、开启风扇等） */
+        // uvc_led_disable(); 
+    }
+    else
+    {
+        *p_alarm_state = ALARM_STATE_NORMAL;
+    }
+
+    return 0;
+
+}
+
+
+
+
+#endif 
