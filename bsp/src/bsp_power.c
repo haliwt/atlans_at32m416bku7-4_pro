@@ -122,15 +122,20 @@ void power_on_cycle_handler(void)
 **/
 static void handler_ntc_adc_value(void)
 {
-	ptc_temperature_monitor_handler(&gpro_t.ptc_voltage_mv,&gpro_t.ptc_alarm_flag);
+    static int8_t ntc_value = 0x10;
+    //ptc_temperature_monitor_handler(&gpro_t.ptc_voltage_mv,&gpro_t.ptc_alarm_flag);
+	
+	ntc_value = get_ptc_ntc_temperature_01c(&gpro_t.ntc_temperature_value);
+    if(ntc_value == 0){
+
+       gpro_t.ntc_temperature_value > PTC_OVER_TEMP_THRESHOLD ;
+	}
+	else{
+
+
+	}
 
 }
-/**
-  * @brief  fan run is ok
-  * @note  
-  * @param
-  * @intverl
-**/
 
 /**
   * @brief  fan run is ok
@@ -207,12 +212,8 @@ static void handler_door_detected(void)
     {
         uvc_led_off();//gpio_bits_write(UV_C_PORT, UV_C_PIN, FALSE); /* 强制关闭 UV-C 灯具 */
                                             //door is open is "1"
-      
-		g_care_status.fault_code = 	0xFF;
-	
-		
-		
-		return;
+        g_care_status.fault_code = 	0xFF;
+	    return;
     }
 	else if(gpro_t.door_closed_flag == false){
 		

@@ -329,7 +329,8 @@ void wk_tmr3_init(void)
 
 /**
   * @brief  init tmr4 function.
-  * @param  none
+  * @notice  light pwm is 1KHz .
+  * @param  
   * @retval none
   */
 void wk_tmr4_init(void)

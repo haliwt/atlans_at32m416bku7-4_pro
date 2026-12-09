@@ -176,8 +176,7 @@ void  CycleTimer_GetRemainingMs(Cycle_Timer_T *timer)
 
 
 	}
-
-    if(timer->wr_rest_ten_minutes_flag == true){
+    else if(timer->wr_rest_ten_minutes_flag == true ){
 	     DRY_OFF();
 
 	   if(timer->rest_duration_min ==9 || timer->rest_duration_min< 9){

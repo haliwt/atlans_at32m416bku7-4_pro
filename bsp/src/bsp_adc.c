@@ -3,14 +3,6 @@
 /* 定义 DMA 接收缓冲区（必须加 volatile） */
 volatile uint16_t g_adc2_dma_buf[4] = {0};
 
-/* 通道下标枚举，严格对应 Sequence 1 ~ 4 */
-typedef enum {
-    ADC2_CH_FAN_1 = 0, // IN0: FAN_ADC_1
-    ADC2_CH_LIGHT = 1, // IN1: LIGHT_ADC
-    ADC2_CH_PTC   = 2, // IN5: PTC_ADC
-    ADC2_CH_FAN_2 = 3, // IN7: FAN_ADC_2
-    ADC2_CH_TOTAL
-} adc2_channel_id_t;
 
 /**
  * @brief  通用获取 ADC2 指定通道电压值 (单位: mV)

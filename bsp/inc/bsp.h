@@ -2,6 +2,9 @@
 #define __BSP_H
 #include <string.h>
 #include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+
 
 #include "at32m412_416_wk_config.h"
 #include "tx_api.h"
@@ -82,6 +85,7 @@ typedef struct MANI_PRO_T{
   uint16_t fan_voltage_mv;    /* 风扇检测 ADC 电压值 */
   uint16_t light_voltage_mv;  /* 光线检测 ADC 电压值 */
   uint16_t fan_ptc_voltage_mv;	  /* PTC 风扇检测 ADC 电压值 */
+  int16_t  ntc_temperature_value; /* NTC 测试到的温度值 */
 
   /* --- 新增：状态与报警标志位 --- */
  // uint8_t  fan_fault_flag;    /* 风扇故障标志位 (0: 正常, 1: 故障/未连接 < 1V) */

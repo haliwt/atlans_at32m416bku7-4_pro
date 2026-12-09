@@ -80,7 +80,7 @@ int8_t ptc_temperature_monitor_handler(uint16_t *current_temp_mv, bool *p_alarm_
     return 0;
 }
 
-#else 
+ 
 int8_t ptc_temperature_monitor_handler(uint16_t *current_temp_mv, bool *p_alarm_state)
 {
     /* 步骤 1：独立调用底层 ADC 采样函数，获取 PTC 电压（带超时保护） */

@@ -14,6 +14,8 @@
 #else
 
 #define LED_POWER_TOGGLE()   do{LED_POWER_GPIO_PORT->togr = LED_POWER_PIN;}while(0)
+#define LED_POWER_ON()       do{LED_POWER_GPIO_PORT->scr = LED_POWER_PIN;}while(0)
+
 #define LED_POWER_OFF()      do{LED_POWER_GPIO_PORT->clr = LED_POWER_PIN;}while(0)
 
 
