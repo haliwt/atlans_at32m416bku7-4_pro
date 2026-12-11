@@ -21,7 +21,7 @@ extern "C" {
 #endif
 
 /* includes -----------------------------------------------------------------------*/
-//#include "at32m412_416_wk_config.h"
+#include "at32m412_416_wk_config.h"
 
 /* private includes -------------------------------------------------------------*/
 /* add user code begin private includes */

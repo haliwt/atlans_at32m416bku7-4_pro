@@ -187,8 +187,8 @@ void thread_main_entry(ULONG thread_input)
          status = tx_event_flags_get(&g_can_tx_event,
 			                         0x01,
 			                         TX_OR_CLEAR,
-			                          &actual_flags,
-			                          TX_WAIT_FOREVER);
+			                         &actual_flags,
+			                         TX_WAIT_FOREVER);
 
 			if (status == TX_SUCCESS)
 			{

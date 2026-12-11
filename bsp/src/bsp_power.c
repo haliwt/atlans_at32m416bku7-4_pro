@@ -46,7 +46,7 @@ static void power_on_cycle_handler(void);
 
 
 
-static Hardware_Stop_Process_Actuators(void);// 关闭除味/除螨/消毒相关外设
+static void Hardware_Stop_Process_Actuators(void);// 关闭除味/除螨/消毒相关外设
 
 
 /************************************************************************
@@ -282,7 +282,8 @@ static void handler_works_hours(void)
 uint8_t fan_speed_2,counter_1,counter_2;
 static void care_hardware_output_update(void)
 {
-    counter_1++;
+    static bool fan_ptc_flag = false;
+	counter_1++;
   /* 安全检查：如果发生 PTC 高温报警（>=98度）或风扇故障，强制关闭高危模块 */
     if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true)
     {
@@ -307,8 +308,19 @@ static void care_hardware_output_update(void)
 
 	}
 	else if(g_care_status.dry_func_en == false){//if(gpro_t.is_dry_active == false){
-           DRY_OFF();
-		   fan_ptc_stop();//WT.EDIT 2026-12-09
+
+	       if(gpro_t.fan_ptc_run_one_minute_flag == true &&  fan_ptc_flag == false){
+		   	   gpro_t.fan_ptc_run_one_minute_flag = false;
+		       DRY_OFF();
+               gpro_t.gTimer_fan_ptc_cuonter = 0;
+               fan_ptc_flag = true;
+		   }
+		   if(fan_ptc_flag == true && gpro_t.gTimer_fan_ptc_cuonter >60){
+          
+		      fan_ptc_stop();//WT.EDIT 2026-12-09
+		      fan_ptc_flag = false;
+
+		   }
     }
 
 	if(gpro_t.door_closed_flag==true){
@@ -466,13 +478,16 @@ void main_board_task(void)
 		if (g_care_status.dry_func_en)
 		{
 			//g_care_status.process_dry_gear = 
+			gpro_t.fan_ptc_run_one_minute_flag = false;
 			DRY_ON();
 			fan_ptc_gear_fun(g_care_status.dry_gear);
 			
 		}
 		else
 		{
-            g_care_status.dry_gear = GEAR_0;
+            
+			gpro_t.fan_ptc_run_one_minute_flag = true;
+			g_care_status.dry_gear = GEAR_0;
 			DRY_OFF();
 		}
 	
@@ -548,7 +563,7 @@ void fan_ptc_gear_fun(care_gear_e gear_level)
  * @input 
  * @retval 
  */
-static Hardware_Stop_Process_Actuators(void)// 关闭除味/除螨/消毒相关外设
+static void Hardware_Stop_Process_Actuators(void)// 关闭除味/除螨/消毒相关外设
 {
     if(g_care_status.dry_func_en == false){
           DRY_OFF();

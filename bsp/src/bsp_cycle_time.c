@@ -125,7 +125,7 @@ void CycleTimer_Stop(Cycle_Timer_T *timer)
   * @param 
   * @retval 无
 **/
-void CycleTimer_Process(void)
+void WorkRestTimer_Tick(void)
 {
 	 cycle_timer_t.timer_one_second_counter ++ ; // increase one sencod .
 
@@ -172,10 +172,7 @@ void  CycleTimer_GetRemainingMs(Cycle_Timer_T *timer)
 			DRY_ON();
             fan_ptc_gear_fun(g_care_status.dry_gear);
 		}
-	
-
-
-	}
+    }
     else if(timer->wr_rest_ten_minutes_flag == true ){
 	     DRY_OFF();
 

@@ -23,7 +23,9 @@
 #include "wk_wdt.h"
 #include "wk_gpio.h"
 #include "wk_spi.h"
+#include "wk_dma.h"
 #include "wk_system.h"
+
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */

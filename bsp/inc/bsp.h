@@ -91,6 +91,7 @@ typedef struct MANI_PRO_T{
  // uint8_t  fan_fault_flag;    /* 风扇故障标志位 (0: 正常, 1: 故障/未连接 < 1V) */
  // uint8_t  ptc_alarm_flag;    /* PTC 高温报警标志位 (0: 正常, 1: 高温报警 >= 98度) */
  // uint8_t  door_closed_flag;  /* 门状态标志位 (1: 门已关闭, 0: 门已打开/透光) */
+    bool  fan_ptc_run_one_minute_flag;
 
   /* 状态与报警标志位 */
     bool     fan_fault_flag;    /* 风扇故障标志位 (开机/运行中检测 < 1V) */
@@ -110,6 +111,8 @@ typedef struct MANI_PRO_T{
 	bool        send_aht30_data_flag ;
 	bool   		uvc_led_flag ;
 	bool        is_can_broadcast_flag ;
+
+	volatile uint8_t gTimer_fan_ptc_cuonter;
 
                  
 

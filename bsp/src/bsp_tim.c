@@ -1,5 +1,8 @@
 #include "bsp.h"
 
+
+static void CareTimer_1sTick(void);
+
 /**
   * @brief	TMR1 触发/霍尔 与 TMR11 共享中断服务函数
   * @param	 tmr11 is timer 10ms .
@@ -23,40 +26,11 @@ void tmr11_irq(void)
 		  if(cycle_timer_t.timer_10ms_cnt > 99)//10ms * 100 = 1000ms = 1s.
 		  {
 			 cycle_timer_t.timer_10ms_cnt = 0; // 1秒时间到，清零计数器
-		     CycleTimer_Process();
-				   
-			  
-			  /* 执行衣物护理机的秒倒计时逻辑 */
-			  #if 1
-			/* 执行衣物护理机的秒倒计时逻辑 */
-            /* 条件：过程型功能已开启 && 剩余时间>0 && 门未打开 && 无硬件故障 */
-           
-               if(gpro_t.door_closed_flag == false){
-                  g_care_status.remain_seconds--;
-
-			     /* 倒计时自然结束，按协议第5页要求触发“自动关闭完成提示” */
-                if(g_care_status.remain_seconds == 0)
-                {
-                    /* 注意：此处不能把 process_func 设为 0！必须保留原功能码，仅将挡位设为 0 */
-                    g_care_status.process_gear     = CARE_GEAR_0; 
-                    g_care_status.auto_finish_flag = true; // 通知广播线程：发完这次“功能开+0挡”后，再彻底关闭功能
-                    
-                    /* 立即唤醒广播线程提前上报状态（不等 500ms 超时） */
-                    // tx_semaphore_put(&g_broadcast_sem); // 如果你使用了信号量唤醒广播线程，请取消此行注释
-                }
-            
-             }
-
-			 if(g_care_status.dry_remain_seconds != 0xFE){
-
-                  g_care_status.dry_remain_seconds --;
-				  if(g_care_status.dry_remain_seconds==0){
-                      g_care_status.dry_gear = CARE_GEAR_0; 
-                      
-				  }
-
-			 }
-			 #endif 
+			 gpro_t.gTimer_fan_ptc_cuonter++;
+		     WorkRestTimer_Tick();
+			 /* 执行衣物护理机的秒倒计时逻辑 */
+			 CareTimer_1sTick();
+		
 		  }
 	
 		  /* ============================================================= */
@@ -68,10 +42,32 @@ void tmr11_irq(void)
 	  /* add user code end TMR1_TRG_HALL_TMR11_IRQ 0 */
 	
 	  /* add user code begin TMR1_TRG_HALL_TMR11_IRQ 1 */
-	  
-	  /* 注：如果你的项目后续需要用到 TMR1 的霍尔或触发中断，在这里用 else if 判断并处理 TMR1 */
-	
-	  /* add user code end TMR1_TRG_HALL_TMR11_IRQ 1 */
-	
 }
+
+/* 2. 衣物护理机秒级倒计时 */
+ static void CareTimer_1sTick(void)
+{
+    if ((gpro_t.door_closed_flag == false) && (g_care_status.remain_seconds > 0))
+    {
+        g_care_status.remain_seconds--;
+
+        if (g_care_status.remain_seconds == 0)
+        {
+            g_care_status.process_gear     = CARE_GEAR_0;
+            g_care_status.auto_finish_flag = true;
+            // tx_semaphore_put(&g_broadcast_sem);
+        }
+    }
+
+    if ((g_care_status.dry_remain_seconds != 0xFE) && (g_care_status.dry_remain_seconds > 0))
+    {
+        g_care_status.dry_remain_seconds--;
+
+        if (g_care_status.dry_remain_seconds == 0)
+        {
+            g_care_status.dry_gear = CARE_GEAR_0;
+        }
+    }
+}
+
 

@@ -69,7 +69,7 @@ void CycleTimer_Init(void);
   * @param  now_tick_ms: 当前系统绝对时间戳 (毫秒)
   * @return 返回状态切换事件 (仅在切换瞬间返回对应事件，其余时间返回 CYCLE_EVENT_NONE)
   */
-void CycleTimer_Process(void);
+void WorkRestTimer_Tick(void);
 
 /**
   * @brief  获取当前状态剩余时间 (毫秒)，方便屏幕倒计时显示或上报

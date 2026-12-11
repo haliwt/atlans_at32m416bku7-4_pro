@@ -62,6 +62,9 @@ extern "C" {
 /*#define WWDT_MODULE_ENABLED---------------------*/
 #define WDT_MODULE_ENABLED
 
+#define DMA_MODULE_ENABLED       //WT.EDIT 2026-12-11
+#define SPI_MODULE_ENABLED      //WT.EDIT 2026-12-11
+
 /* includes ------------------------------------------------------------------*/
 #ifdef ADC_MODULE_ENABLED
 #include "at32m412_416_adc.h"
