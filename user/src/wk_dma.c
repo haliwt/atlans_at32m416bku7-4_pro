@@ -25,7 +25,7 @@
   * @param  none
   * @retval none
   */
-#if OLDER_PCB
+#if 0
 
 
 void wk_dma1_channel1_init(void)

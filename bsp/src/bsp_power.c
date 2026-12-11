@@ -178,7 +178,7 @@ static void handler_fan_adc_detected(void)
         fan_fault_sound();
         return ;
 	}
-	fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
+	//fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
 }
 
 static void handler_fan_ptc_detected(void)
@@ -186,10 +186,11 @@ static void handler_fan_ptc_detected(void)
 	if(gpro_t.fan_ptc_fault_flag== true){
 	
 		   DRY_OFF();
-		   fan_fault_sound();
+		   fan_ptc_fault_sound();
 		   return ;
 	}
-	fan_ptc_presence_monitor_handler(&gpro_t.fan_ptc_voltage_mv,&gpro_t.fan_ptc_fault_flag);
+	//fan_ptc_presence_monitor_handler(&gpro_t.fan_ptc_voltage_mv,&gpro_t.fan_ptc_fault_flag);
+	
 }
 
 /**

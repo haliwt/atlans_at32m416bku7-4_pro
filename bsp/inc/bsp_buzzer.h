@@ -11,6 +11,8 @@ void buzzer_sound_off(void);
 
 void fan_fault_sound(void);
 
+void fan_ptc_fault_sound(void);
+
 
 #endif 
 

@@ -233,7 +233,7 @@ void wk_adc2_init(void)
   /* add user code begin adc2_init 3 */
   /* add user code begin adc2_init 3 */
    /* 启动 ADC2 软件触发，此后硬件在后台自动循环采集 4 路并更新数组 */
-   adc_ordinary_software_trigger_enable(ADC2, TRUE);
+  // adc_ordinary_software_trigger_enable(ADC2, TRUE);
    /* add user code end adc2_init 3 */
 
   /* add user code end adc2_init 3 */

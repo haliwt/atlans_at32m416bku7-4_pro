@@ -130,6 +130,8 @@ int main(void)
   /* init tmr11 function. */
   wk_tmr11_init();
 
+   wk_spi1_init();
+
    /* init dma1 channel1 */
   wk_dma1_channel1_init();
   /* config dma channel transfer parameter */
@@ -142,7 +144,9 @@ int main(void)
   dma_channel_enable(DMA1_CHANNEL1, TRUE);
 
   /* init spi1 function. */
-  wk_spi1_init();
+ 
+
+   adc_ordinary_software_trigger_enable(ADC2, TRUE);
 
   /* add user code begin 2 */
    bsp_init();

@@ -253,6 +253,7 @@ void fan_ptc_set_gear(uint8_t ptc_fan_speed)
 
     /* 动态更新 TMR3 通道 2 的比较寄存器值（占空比） */
     tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_1, compare_value);
+	tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, compare_value);
 
 }
 /**
@@ -281,7 +282,7 @@ int8_t fan_ptc_presence_monitor_handler(uint16_t *current_fan_mv, bool *p_fan_st
 
            *p_fan_status = FAN_STATUS_MISSING;
 		    DRY_OFF();
-		    fan_fault_sound();
+		    fan_ptc_fault_sound();
 
 		}
         

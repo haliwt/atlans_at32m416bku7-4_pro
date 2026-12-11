@@ -43,4 +43,19 @@ void fan_fault_sound(void)
 }
 
 
+void fan_ptc_fault_sound(void)
+{
+
+   buzzer_sound_on();
+   tx_thread_sleep(1);
+   buzzer_sound_on();
+   tx_thread_sleep(1);
+   buzzer_sound_on();
+   tx_thread_sleep(1);
+   buzzer_sound_on();
+   
+}
+
+
+
 

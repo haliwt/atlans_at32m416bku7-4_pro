@@ -125,7 +125,7 @@ int8_t get_ptc_ntc_temperature_01c(int16_t *temp_01c)
     /* 5. 线性插值计算 0.1℃ 分辨率 */
     uint32_t r_high = g_ntc_rt_table[low];
     uint32_t r_low  = g_ntc_rt_table[high];
-    int16_t  base_temp = RT_TABLE_START_TEMP + (int16_t)low;
+    base_temp = RT_TABLE_START_TEMP + (int16_t)low;
 
     int16_t decimal_01c = (int16_t)(((r_high - r_ntc) * 10) / (r_high - r_low));
 	
