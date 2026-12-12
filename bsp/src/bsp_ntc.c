@@ -68,6 +68,7 @@ int8_t get_ptc_ntc_temperature_01c(int16_t *temp_01c)
     uint16_t low ,mid;
     uint16_t high ;
 	int16_t  base_temp ;
+	uint16_t adc_val ;
 
 
 	if (temp_01c == NULL)
@@ -75,7 +76,7 @@ int8_t get_ptc_ntc_temperature_01c(int16_t *temp_01c)
         return -1;
     }
 
-    uint16_t adc_val = g_adc2_dma_buf[ADC2_CH_PTC_IDX];
+     adc_val = g_adc2_dma_buf[ADC2_CH_PTC_IDX];
 
     /* 1. 开路/短路硬件故障检测 */
     if ((adc_val <= 10) || (adc_val >= (ADC_MAX_VALUE - 10)))

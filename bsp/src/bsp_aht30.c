@@ -315,3 +315,78 @@ uint8_t AHT30_Read_Data(int16_t *temperature, int16_t *humidity)
 
 
 
+
+
+
+/**
+ * @brief  初始化/复位温控器（每次重新启动烘干模式时调用一次）
+ * @param  ctrl:        温控器结构体指针
+ * @param  target_temp: 目标温度 (例如 40)
+ * @param  hysteresis:  回差值 (例如 2)
+ */
+void TempCtrl_Init(TempHystCtrl_t *ctrl, int16_t target_temp, int16_t hysteresis)
+{
+    if (ctrl == NULL) return;
+
+    ctrl->target_temp    = target_temp;
+    ctrl->hysteresis     = hysteresis;
+    ctrl->is_initialized = false; // 保证首次判断没有迟滞
+    ctrl->is_heating     = false;
+}
+
+/**
+ * @brief  带首次无迟滞、后续带回差的通用温度控制函数
+ * @param  ctrl:         温控器结构体指针
+ * @param  current_temp: 当前检测到的温度值 (℃)
+ */
+void TempCtrl_Process(TempHystCtrl_t *ctrl, uint8_t current_temp)
+{
+    if (ctrl == NULL || gpro_t.high_temperature_flag == true || g_care_status.dry_func_en == false) return;
+
+	if(gpro_t.high_temperature_flag == true)
+
+    /* 1. 第一次进入：直接比较，没有迟滞 */
+    if (!ctrl->is_initialized)
+    {
+        if (current_temp >= DRY_TARGET_TEMP)
+        {
+            DRY_OFF();
+            ctrl->is_heating = false;
+			gpro_t.high_temperature_flag = true;
+        }
+        else
+        {
+            //DRY_ON();
+            ctrl->is_heating = true;
+			gpro_t.high_temperature_flag = false;
+        }
+        ctrl->is_initialized = true;
+        return;
+    }
+
+    /* 2. 后续运行：带迟滞（回差）控制 */
+    if (ctrl->is_heating)
+    {
+        /* 当前处于开启状态：温度达到或超过 40℃ 时关闭 */
+        if (current_temp >= DRY_TARGET_TEMP)
+        {
+            DRY_OFF();
+            ctrl->is_heating = false;
+			gpro_t.high_temperature_flag = true;
+        }
+    }
+    else
+    {
+        /* 当前处于关闭状态：温度必须低于 (40 - 2) = 38℃ 时才重新开启 */
+        if (current_temp < (DRY_TARGET_TEMP - DRY_HYSTERESIS))
+        {
+            DRY_ON();
+            ctrl->is_heating = true;
+			gpro_t.high_temperature_flag = false;
+        }
+    }
+}
+
+
+
+

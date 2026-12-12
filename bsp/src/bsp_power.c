@@ -1,6 +1,10 @@
 #include "bsp.h"
 
 
+TempHystCtrl_t tempcompare_t;
+
+
+
 // 任务结构体：这次我们直接检查标志位
 typedef struct {
 	uint32_t last_tick; 	   // 记录上一次真正运行时的系统绝对时间戳
@@ -27,7 +31,7 @@ static Task_Config_t g_tasks[] = {
   
     {0,            289,        handler_works_hours},
     {0,            461,        handler_read_aht30},
-    {0,            133,        handler_ntc_adc_value},         // 10ms*100=1000ms =1s
+    {0,            633,        handler_ntc_adc_value},         // 10ms*100=1000ms =1s
     {0,            504,        handler_fan_adc_detected},       //500 *10ms =5000ms = 5s 
     {0,            10,         handler_door_detected},
     {0,            30,         handler_mainboard_fun},             //10ms *20 = 200ms
@@ -120,19 +124,40 @@ void power_on_cycle_handler(void)
   * @param
   * @intverl
 **/
+int16_t temp_01c;
+
 static void handler_ntc_adc_value(void)
 {
-    static int8_t ntc_value = 0x10;
-    //ptc_temperature_monitor_handler(&gpro_t.ptc_voltage_mv,&gpro_t.ptc_alarm_flag);
+    static int8_t ret = 0x10, fault_counter;
+   
 	
-	ntc_value = get_ptc_ntc_temperature_01c(&gpro_t.ntc_temperature_value);
-    if(ntc_value == 0){
+	ret = get_ptc_ntc_temperature_01c(&temp_01c);
+	
+	if (ret == 0 || ret == 1) {
+		temp_01c = temp_01c / 10;		   // 整数部分，例如 295 -> 29
+		//int16_t temp_dec = abs(temp_01c % 10);	   // 小数部分（取绝对值防负数出负号），例如 295 -> 5
+		//printf("Temp: %s%d.%d C\r\n", (temp_01c < 0 && temp_int == 0) ? "-" : "", temp_int, temp_dec);
+	
 
-       gpro_t.ntc_temperature_value > PTC_OVER_TEMP_THRESHOLD ;
+    if(ret == 0){
+
+       if( temp_01c > PTC_OVER_TEMP_THRESHOLD){
+              fault_counter ++ ;
+			  if(fault_counter>3){
+                  gpro_t.high_temperature_flag = true;
+				  DRY_OFF();
+              
+			  }
+           
+	   }
+	   else{
+
+	      fault_counter  =0;
+	      gpro_t.high_temperature_flag = false;
+
+	   }
+	   
 	}
-	else{
-
-
 	}
 
 }
@@ -148,12 +173,14 @@ uint8_t check_aht30_flag;
 static void handler_read_aht30(void)
 {
  //  uint8_t check_aht30_flag; 
+ //TempHystCtrl_t  temp_ref;
   check_aht30_flag = AHT30_Read_Data(&gpro_t.aht30_temperature_value, &gpro_t.aht30_humidity_value);
   if(check_aht30_flag == 0){
 
      gpro_t.send_aht30_data_flag = true;
 	 g_care_status.temperature =(uint8_t)gpro_t.aht30_temperature_value;
      g_care_status.humidity   = (uint8_t)gpro_t.aht30_humidity_value;
+	 TempCtrl_Process(&tempcompare_t,gpro_t.aht30_temperature_value);
   }
   else{
 
@@ -170,6 +197,8 @@ static void handler_read_aht30(void)
 static void handler_fan_adc_detected(void)
 {
 
+    if(g_care_status.process_func == PROCESS_FUNC_OFF) return ;
+	
     if(gpro_t.fan_fault_flag== true){
 
 	    uvc_led_off();
@@ -178,7 +207,7 @@ static void handler_fan_adc_detected(void)
         fan_fault_sound();
         return ;
 	}
-	//fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
+	fan_presence_monitor_handler(&gpro_t.fan_voltage_mv,&gpro_t.fan_fault_flag);
 }
 
 static void handler_fan_ptc_detected(void)
@@ -189,7 +218,7 @@ static void handler_fan_ptc_detected(void)
 		   fan_ptc_fault_sound();
 		   return ;
 	}
-	//fan_ptc_presence_monitor_handler(&gpro_t.fan_ptc_voltage_mv,&gpro_t.fan_ptc_fault_flag);
+	fan_ptc_presence_monitor_handler(&gpro_t.fan_ptc_voltage_mv,&gpro_t.fan_ptc_fault_flag);
 	
 }
 
@@ -285,7 +314,7 @@ static void care_hardware_output_update(void)
     static bool fan_ptc_flag = false;
 	counter_1++;
   /* 安全检查：如果发生 PTC 高温报警（>=98度）或风扇故障，强制关闭高危模块 */
-    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true)
+    if (gpro_t.ptc_alarm_flag == true|| gpro_t.fan_fault_flag == true || gpro_t.high_temperature_flag == true)
     {
         counter_2++;
         return;
@@ -293,7 +322,7 @@ static void care_hardware_output_update(void)
 
 	
 
-	if(g_care_status.dry_func_en == true){//(gpro_t.is_dry_active){ 
+	if(g_care_status.dry_func_en == true && gpro_t.high_temperature_flag == false){//(gpro_t.is_dry_active){ 
 	    fan_speed_2++;
        
 	    if(cycle_timer_t.wr_rest_ten_minutes_flag == false){
