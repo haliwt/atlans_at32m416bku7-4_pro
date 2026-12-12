@@ -145,6 +145,7 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
                 {
                     g_care_status.dry_func_en = false;
                     g_care_status.dry_gear    = CARE_GEAR_0;
+					gpro_t.fan_ptc_run_one_minute_flag = true;
                     is_state_changed = true;
                 }
             }

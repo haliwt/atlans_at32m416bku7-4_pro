@@ -212,6 +212,8 @@ static void handler_fan_adc_detected(void)
 
 static void handler_fan_ptc_detected(void)
 {
+
+    if(g_care_status.dry_func_en == false) return ;
 	if(gpro_t.fan_ptc_fault_flag== true){
 	
 		   DRY_OFF();
@@ -375,14 +377,9 @@ static void care_hardware_output_update(void)
 			  uvc_led_off();
 
 			}
-
-
 			fan_stop();
 
-		   if(g_care_status.dry_func_en  == false){
-              DRY_OFF();
-		      fan_ptc_set_gear(0);
-		   }
+		   
 		   return ;
 	}
 
@@ -627,10 +624,7 @@ static void Hardware_Stop_Process_Actuators(void)// 关闭除味/除螨/消毒�
 			}
 		   fan_stop();
 
-		   if(g_care_status.dry_func_en == false){
-             DRY_OFF();
-		     fan_ptc_set_gear(0);
-		   }
+		  
 		   return ;
 	}
 
