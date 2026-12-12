@@ -78,7 +78,7 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
     }
 
     func_code  = p_data[4]; // 0x01:除异味, 0x02:除螨, 0x03:消毒, 0x04:干燥
-    gear_param = p_data[5]; // 0x00:关, 0x01:1挡, 0x02:2挡, 0x03:3挡
+    gear_param = p_data[5]; // 0x00:关, 0x01:1挡, 0x02:2挡, 0x03:3挡--gear
 
     /* 参数合法性预检查 */
     if (gear_param > CARE_GEAR_3)
@@ -100,7 +100,11 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
                 /* 只有当前正在运行的正是该功能时，才执行关闭 */
                 if (g_care_status.process_func == func_code)
                 {
-                    g_care_status.process_func     = PROCESS_FUNC_OFF;
+                    if(g_care_status.process_func == PROCESS_FUNC_STERILIZE){//2026-12-12
+                           gpro_t.uvc_led_flag = false;  
+						   uvc_led_off();
+					}
+					g_care_status.process_func     = PROCESS_FUNC_OFF;
                     g_care_status.process_gear     = CARE_GEAR_0;
                     g_care_status.remain_seconds   = 0;
                     g_care_status.auto_finish_flag = false; // 手动关闭不触发自动完成提示
@@ -121,6 +125,10 @@ void protocol_parse_ctrl_frame(uint8_t *p_data, uint8_t len)
                     g_care_status.process_gear     = gear_param;
                     g_care_status.remain_seconds   = new_seconds;
                     g_care_status.auto_finish_flag = false;
+					if(g_care_status.process_func == PROCESS_FUNC_STERILIZE){//2026-12-12
+                           
+                          gpro_t.uvc_led_flag = true;  
+					}
                     is_state_changed = true;
                 }
             }

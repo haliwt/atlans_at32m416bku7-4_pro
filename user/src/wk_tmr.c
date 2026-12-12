@@ -131,7 +131,8 @@ void wk_tmr4_init(void)
   tmr_channel_value_set(TMR4, TMR_SELECT_CHANNEL_3, 0);
   tmr_output_channel_buffer_enable(TMR4, TMR_SELECT_CHANNEL_3, FALSE);
 
-  tmr_counter_enable(TMR4, TRUE);
+  //tmr_counter_enable(TMR4, TRUE);
+  tmr_counter_enable(TMR4, FALSE);
 
   /* add user code begin tmr4_init 2 */
 

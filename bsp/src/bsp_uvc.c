@@ -19,10 +19,12 @@ void uvc_led_on(void)
 void uvc_led_off(void)
 {
 
-  tmr_counter_enable(TMR4,FALSE);
+ 
 	
 	  /* 动态更新 TMR4 通道 3 的比较寄存器值 */
-  tmr_channel_value_set(TMR4, TMR_SELECT_CHANNEL_3,0);
+  tmr_channel_value_set(TMR4, TMR_SELECT_CHANNEL_3,0);//0
+
+  tmr_counter_enable(TMR4,FALSE);
 
 
 

@@ -99,6 +99,7 @@ typedef struct MANI_PRO_T{
     bool     ptc_alarm_flag;    /* PTC 高温报警标志位 (>= 98度) */
     bool     door_closed_flag;  /* 门状态标志位 (true: 门已关闭, false: 门已打开) */
 	bool     can_rx_data_flag;
+	
 
     /* 当前运行状态 */
    // care_func_t active_process_func; /* 当前运行的过程型功能 */

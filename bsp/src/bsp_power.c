@@ -228,8 +228,7 @@ static void handler_door_detected(void)
 	if (gpro_t.uvc_led_flag ==true && gpro_t.door_closed_flag == FALSE)
 	{
 			uvc_led_on();
-			//PLASMA_ON();//gpio_bits_write(UV_C_PORT, UV_C_PIN, TRUE);
-			//NEGATIVE_ON();
+			
 	}
 	else if (gpro_t.uvc_led_flag ==true && gpro_t.door_closed_flag == true){
 
@@ -333,11 +332,23 @@ static void care_hardware_output_update(void)
 	if(g_care_status.process_gear == CARE_GEAR_0 &&  g_care_status.auto_finish_flag == true){
 		
         // g_care_status.auto_finish_flag = true; // 通知广播线程：发完这次“功能开+0挡”后，再彻底关闭功能
-
+            g_care_status.process_func = PROCESS_FUNC_OFF;
             PLASMA_OFF();  
 	        NEGATIVE_OFF();
-	    
-			uvc_led_off();
+	        if( gpro_t.uvc_led_flag == true){
+
+			    gpro_t.uvc_led_flag = false;
+
+			   uvc_led_off();
+			}
+			else{
+
+			  uvc_led_off();
+
+			}
+
+
+			fan_stop();
 
 		   if(g_care_status.dry_func_en  == false){
               DRY_OFF();
@@ -354,6 +365,8 @@ static void care_hardware_output_update(void)
 	
 		    PLASMA_ON();  
 			NEGATIVE_ON();  
+	        if(gpro_t.uvc_led_flag == true) uvc_led_on();
+			
 	        /* 消毒专属：开启 UV-C 灯具 */
 	
 	}
@@ -449,10 +462,8 @@ void main_board_task(void)
 			break;
 
 			case PROCESS_FUNC_STERILIZE: // 0x03: 消毒
-				//Hardware_Run_Sterilize(g_care_status.process_gear);
-                 gpro_t.uvc_led_flag =true;
-			
-				fan_gear_fun(g_care_status.process_gear);
+				
+                fan_gear_fun(g_care_status.process_gear);
 				if(g_care_status.is_door_open == false){
 			       uvc_led_on();
 			    }
@@ -574,11 +585,22 @@ static void Hardware_Stop_Process_Actuators(void)// 关闭除味/除螨/消毒�
 
             PLASMA_OFF();  
 	        NEGATIVE_OFF();
-			uvc_led_off();
+
+			if( gpro_t.uvc_led_flag == true){
+
+			    gpro_t.uvc_led_flag = false;
+
+			   uvc_led_off();
+			} 
+			else{
+			    uvc_led_off();
+
+			}
+		   fan_stop();
 
 		   if(g_care_status.dry_func_en == false){
              DRY_OFF();
-		     fan_set_gear(0);
+		     fan_ptc_set_gear(0);
 		   }
 		   return ;
 	}

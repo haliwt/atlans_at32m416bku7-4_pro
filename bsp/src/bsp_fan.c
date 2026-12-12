@@ -206,6 +206,12 @@ int8_t fan_presence_monitor_handler(uint16_t *current_fan_mv, bool *p_fan_status
     return 0;
 }
 
+/**
+ * @brief  PTC FAN CHANNEL_1,PA6
+ * @param  
+ * @param  
+ * @retval 0: 成功, -1: ADC采样超时/异常
+ */
 
 //new PCB PTC FAN
 
@@ -216,7 +222,7 @@ void fan_ptc_stop(void)
 
 }
 /**
- * @brief  
+ * @brief  PTC FAN CHANNEL_1,PA6
  * @param  
  * @param  
  * @retval 0: 成功, -1: ADC采样超时/异常
@@ -252,8 +258,8 @@ void fan_ptc_set_gear(uint8_t ptc_fan_speed)
     }
 
     /* 动态更新 TMR3 通道 2 的比较寄存器值（占空比） */
-    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_1, compare_value);
-	tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_2, compare_value);
+    tmr_channel_value_set(TMR3, TMR_SELECT_CHANNEL_1, compare_value);//PTC FAN CHANNEL_1,PA6
+	
 
 }
 /**
